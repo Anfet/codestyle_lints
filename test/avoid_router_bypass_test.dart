@@ -377,18 +377,84 @@ void open(BuildContext context) {
     await _check(_file, body, [_Expect('Navigator', 'Navigator.of(context).pop()', 'pop', null)]);
   }
 
-  Future<void> test_without_the_section_nothing_is_reported() async {
+  Future<void> test_without_the_section_reports_with_the_default_correction() async {
     _writeOptions('');
-    await _check(_file, 'void pop(BuildContext context) => Navigator.of(context).pop();\n');
+    const body = 'void pop(BuildContext context) => Navigator.of(context).pop();\n';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.of(context).pop()', 'pop', 'Navigate through the project router.')]);
   }
 
-  Future<void> test_a_section_of_other_rules_does_not_enable_the_rule() async {
+  Future<void> test_a_section_of_other_rules_leaves_the_rule_on_with_the_defaults() async {
     _writeOptions('codestyle_lints:\n  disable: []\n');
-    await _check(_file, 'void pop(BuildContext context) => Navigator.of(context).pop();\n');
+    const body = 'void pop(BuildContext context) => Navigator.of(context).pop();\n';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.of(context).pop()', 'pop', 'Navigate through the project router.')]);
   }
 
-  Future<void> test_a_section_that_is_not_a_map_does_not_enable_the_rule() async {
+  Future<void> test_a_section_that_is_a_bool_reads_as_no_section() async {
     _writeOptions('codestyle_lints:\n  avoid_router_bypass: true\n');
+    const body = 'void pop(BuildContext context) => Navigator.of(context).pop();\n';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.of(context).pop()', 'pop', 'Navigate through the project router.')]);
+  }
+
+  Future<void> test_a_section_that_is_a_list_reads_as_no_section() async {
+    _writeOptions('codestyle_lints:\n  avoid_router_bypass: [a]\n');
+    const body = 'void pop(BuildContext context) => Navigator.of(context).pop();\n';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.of(context).pop()', 'pop', 'Navigate through the project router.')]);
+  }
+
+  Future<void> test_without_the_section_the_router_file_of_the_project_is_reported() async {
+    _writeOptions('');
+    const body = 'void pop(BuildContext context) => Navigator.of(context).pop();\n';
+    await _check('lib/routing/app_router.dart', body, [_Expect('Navigator', 'Navigator.of(context).pop()', 'pop', null)]);
+  }
+
+  Future<void> test_without_the_section_a_dialog_builder_call_is_reported() async {
+    _writeOptions('');
+    const body = '''
+void open(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      Navigator.pop(dialogContext);
+      return Widget();
+    },
+  );
+}
+''';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.pop(dialogContext)', 'pop', null)]);
+  }
+
+  Future<void> test_a_global_navigator_key_is_reported_when_it_navigates() async {
+    _writeOptions('');
+    const body = '''
+final key = GlobalKey<NavigatorState>();
+
+void pop() => key.currentState!.pop();
+
+void push(Route<void> route) => key.currentState?.push(route);
+
+void goPath() => key.currentContext!.go('/x');
+''';
+    await _check(_file, body, [
+      _Expect('Navigator', 'key.currentState!.pop()', 'pop', null),
+      _Expect('Navigator', 'key.currentState?.push(route)', 'push', null),
+      _Expect('BuildContext', "key.currentContext!.go('/x')", 'go', null),
+    ]);
+  }
+
+  Future<void> test_a_global_navigator_key_without_navigation_is_not_reported() async {
+    _writeOptions('');
+    const body = '''
+final key = GlobalKey<NavigatorState>();
+
+BuildContext? stateContext() => key.currentState!.context;
+
+BuildContext? keyContext() => key.currentContext;
+''';
+    await _check(_file, body);
+  }
+
+  Future<void> test_disable_switches_the_rule_off_without_the_section() async {
+    _writeOptions('codestyle_lints:\n  disable: [avoid_router_bypass]\n');
     const body = 'void pop(BuildContext context) => Navigator.of(context).pop();\n';
     await _check(_file, body);
   }

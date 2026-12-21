@@ -12,9 +12,11 @@ import '../settings.dart';
 
 /// Navigation that goes around the project router: a `Navigator` or go_router call outside the places the project allows.
 ///
-/// The router belongs to the project, so the rule is enabled by the project's `codestyle_lints: avoid_router_bypass:`
-/// section and reports nothing without it. The section lists `allow` (globs of files from the package root that are
-/// not checked), `allow_in_dialog_builder` and `hint` (the replacement, shown as the correction).
+/// The rule works as soon as the plugin is connected: the plugin does not know the call the project accepts, but it
+/// names the bypass itself. The project's `codestyle_lints: avoid_router_bypass:` section is optional and adds `hint`
+/// (the replacement, shown as the correction; the default is "Navigate through the project router.") and the
+/// exceptions: `allow` (globs of files from the package root that are not checked) and `allow_in_dialog_builder`.
+/// Without the section nothing is allowed, the project's own router file included. `disable` switches the rule off.
 ///
 /// The rule looks at the element of the called method, not at names. It reports a navigation method of
 /// `NavigatorState`, a static navigation method of `Navigator`, a navigation method of `GoRouter` and a navigation
@@ -41,7 +43,7 @@ class AvoidRouterBypass extends AnalysisRule {
     }
     final settings = projectRouterBypassSettings(context);
     final root = context.package?.root;
-    if (settings == null || root == null) {
+    if (root == null) {
       return;
     }
     final unit = context.currentUnit ?? context.definingUnit;

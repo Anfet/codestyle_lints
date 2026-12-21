@@ -104,20 +104,15 @@ class RouterBypassSettings {
   final String? hint;
 }
 
-/// The `avoid_router_bypass` section of the options text [source]; `null` when the key is missing, so the rule stays off.
+/// The `avoid_router_bypass` settings of the options text [source]. The section is optional: without the key, with a missing
+/// or unreadable file, and with a value that is not a map, the defaults apply (nothing allowed, no hint).
 ///
-/// The key enables the rule when its value is a map or empty. A field of the wrong type is ignored: `allow` that is
-/// not a list of strings, `allow_in_dialog_builder` that is not a `bool` and `hint` that is not a string take the defaults.
-RouterBypassSettings? routerBypassSettings(String? source) {
+/// An empty key is a section with the defaults. A field of the wrong type is ignored: `allow` that is not a list of
+/// strings, `allow_in_dialog_builder` that is not a `bool` and `hint` that is not a string take the defaults.
+RouterBypassSettings routerBypassSettings(String? source) {
   final section = _section(source);
-  if (section is! YamlMap || !section.containsKey('avoid_router_bypass')) {
-    return null;
-  }
-  final value = section['avoid_router_bypass'];
-  if (value != null && value is! YamlMap) {
-    return null;
-  }
-  final map = value as YamlMap?;
+  final value = section is YamlMap ? section['avoid_router_bypass'] : null;
+  final map = value is YamlMap ? value : null;
   final allow = map?['allow'];
   final inDialog = map?['allow_in_dialog_builder'];
   final hint = map?['hint'];
@@ -160,5 +155,5 @@ bool isRuleDisabled(RuleContext context, String rule) => disabledRules(_optionsS
 /// The `import_boundaries` map of the `analysis_options.yaml` of the package root.
 List<ImportBoundary> projectImportBoundaries(RuleContext context) => importBoundaries(_optionsSource(context));
 
-/// The `avoid_router_bypass` settings of the `analysis_options.yaml` of the package root; `null` without the section.
-RouterBypassSettings? projectRouterBypassSettings(RuleContext context) => routerBypassSettings(_optionsSource(context));
+/// The `avoid_router_bypass` settings of the `analysis_options.yaml` of the package root; the defaults without the section.
+RouterBypassSettings projectRouterBypassSettings(RuleContext context) => routerBypassSettings(_optionsSource(context));

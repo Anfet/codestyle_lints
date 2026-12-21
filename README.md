@@ -20,8 +20,8 @@ The target record uses the tag `v0.1.0`. Until that tag is published, use `ref: 
 The project's `pubspec.yaml` needs no change: the plugin is fetched by the analyzer from the record, and the project
 does not depend on it. Restart the Dart analysis server after adding the record or changing `ref`.
 
-All rules are warnings and are active as soon as the record is present, except the rules that need a project setting
-(`import_boundaries`, `avoid_router_bypass`): they report nothing until the project writes their section. Diagnostics are shown in the IDE and by
+All rules are warnings and are active as soon as the record is present, except `import_boundaries`, which needs a project
+setting and reports nothing until the project writes its map. Diagnostics are shown in the IDE and by
 `dart analyze`; as of Flutter 3.44, `flutter analyze` does not report plugin diagnostics.
 
 ### Disabling a rule for a project
@@ -53,7 +53,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_context_kit_alias` | A local variable whose initializer is `context.kit`, where `context` is a `BuildContext` and `kit` is a getter of an extension on `BuildContext`. The diagnostic sits on the variable name. | — |
 | `avoid_debug_print` | A call of Flutter's `debugPrint` (`package:flutter`, imported directly or through a prefix). The diagnostic sits on the name `debugPrint` in the call. | — |
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
-| `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`. Without the `avoid_router_bypass` section the rule reports nothing. | — |
+| `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`, or `Navigate through the project router.` without one. The rule works without the `avoid_router_bypass` section. | — |
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
 
@@ -178,10 +178,12 @@ Limits:
 
 ### avoid_router_bypass
 
-Which router a project navigates through, and where a direct `Navigator` call stays acceptable, is the project's decision.
-The rule is enabled by the `avoid_router_bypass` section of the root `analysis_options.yaml`; without the section it is
-silent (unlike `avoid_context_kit_alias`, which works as soon as the plugin is enabled), because only the project knows the
-call that replaces the bypass.
+The rule works as soon as the plugin is enabled, like `avoid_context_kit_alias`. The plugin does not know the call a
+project accepts, but it names the bypass itself: `Navigator`, a global navigator key (`navigatorKey.currentState!.pop()`,
+`navigatorKey.currentContext!.go('/x')`) and go_router. Without a section every bypass is reported with the correction
+`Navigate through the project router.`, nothing is allowed, and the project's own router file is reported too; the project
+closes it with an `allow` line or with `disable`. The `avoid_router_bypass` section of the root `analysis_options.yaml`
+is optional: it adds the `hint` (the call that replaces the bypass) and the exceptions.
 
 ```yaml
 codestyle_lints:
@@ -229,9 +231,9 @@ Limits:
 
 - an `allow` that is not a list of strings, an `allow_in_dialog_builder` that is not a `bool` and a `hint` that is not a
   string are ignored without a message, and the plugin keeps working with the defaults; `avoid_router_bypass:` with
-  no value enables the rule with the defaults; a value of any other type (`true`, a list) does not enable it;
+  no value or with a value of another type (`true`, a list) reads as no section: the defaults apply;
 - the section is read from the root `analysis_options.yaml` of the analyzed package only, on every analysis run;
-- `codestyle_lints: disable: [avoid_router_bypass]` switches the rule off even with the section;
+- `codestyle_lints: disable: [avoid_router_bypass]` switches the rule off, with the section and without it;
 - a tear-off (`onTap: Navigator.of(context).pop`) is not a call and is not reported.
 
 ## Adding a rule

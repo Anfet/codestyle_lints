@@ -126,30 +126,34 @@ codestyle_lints:
     allow_in_dialog_builder: true
     hint: Use router.pop().
 ''';
-      final settings = routerBypassSettings(source)!;
+      final settings = routerBypassSettings(source);
       expect(settings.allow, ['lib/routing/**', 'lib/ui/config/**']);
       expect(settings.allowInDialogBuilder, isTrue);
       expect(settings.hint, 'Use router.pop().');
     });
 
     test('a section with only a hint takes the defaults for the other fields', () {
-      final settings = routerBypassSettings('codestyle_lints:\n  avoid_router_bypass:\n    hint: h\n')!;
+      final settings = routerBypassSettings('codestyle_lints:\n  avoid_router_bypass:\n    hint: h\n');
       expect(settings.allow, isEmpty);
       expect(settings.allowInDialogBuilder, isFalse);
       expect(settings.hint, 'h');
     });
 
-    test('a missing file, missing key, other keys and broken yaml give no section', () {
-      expect(routerBypassSettings(null), isNull);
-      expect(routerBypassSettings('include: package:flutter_lints/flutter.yaml\n'), isNull);
-      expect(routerBypassSettings('codestyle_lints:\n  disable: [avoid_router_bypass]\n'), isNull);
-      expect(routerBypassSettings('codestyle_lints: [unclosed'), isNull);
+    test('a missing file, missing key, other keys and broken yaml give the defaults', () {
+      for (final source in [
+        null,
+        'include: package:flutter_lints/flutter.yaml\n',
+        'codestyle_lints:\n  disable: [avoid_router_bypass]\n',
+        'codestyle_lints: [unclosed',
+      ]) {
+        _expectDefaults(routerBypassSettings(source));
+      }
     });
 
-    test('an empty key is a section with the defaults, another value type is no section', () {
-      expect(routerBypassSettings('codestyle_lints:\n  avoid_router_bypass:\n'), isNotNull);
-      expect(routerBypassSettings('codestyle_lints:\n  avoid_router_bypass: true\n'), isNull);
-      expect(routerBypassSettings('codestyle_lints:\n  avoid_router_bypass: [a]\n'), isNull);
+    test('an empty key and a value that is not a map give the defaults', () {
+      _expectDefaults(routerBypassSettings('codestyle_lints:\n  avoid_router_bypass:\n'));
+      _expectDefaults(routerBypassSettings('codestyle_lints:\n  avoid_router_bypass: true\n'));
+      _expectDefaults(routerBypassSettings('codestyle_lints:\n  avoid_router_bypass: [a]\n'));
     });
 
     test('a field of the wrong type is ignored and the others stay', () {
@@ -160,12 +164,12 @@ codestyle_lints:
     allow_in_dialog_builder: "yes"
     hint: 5
 ''';
-      final settings = routerBypassSettings(source)!;
+      final settings = routerBypassSettings(source);
       expect(settings.allow, isEmpty);
       expect(settings.allowInDialogBuilder, isFalse);
       expect(settings.hint, isNull);
-      expect(routerBypassSettings('codestyle_lints:\n  avoid_router_bypass:\n    allow: [a, 1]\n    hint: h\n')!.allow, isEmpty);
-      expect(routerBypassSettings('codestyle_lints:\n  avoid_router_bypass:\n    allow: [a]\n    hint: 5\n')!.allow, ['a']);
+      expect(routerBypassSettings('codestyle_lints:\n  avoid_router_bypass:\n    allow: [a, 1]\n    hint: h\n').allow, isEmpty);
+      expect(routerBypassSettings('codestyle_lints:\n  avoid_router_bypass:\n    allow: [a]\n    hint: 5\n').allow, ['a']);
     });
 
     test('the section does not change the disable list', () {
@@ -173,4 +177,10 @@ codestyle_lints:
       expect(disabledRules(source), {'x'});
     });
   });
+}
+
+void _expectDefaults(RouterBypassSettings settings) {
+  expect(settings.allow, isEmpty);
+  expect(settings.allowInDialogBuilder, isFalse);
+  expect(settings.hint, isNull);
 }

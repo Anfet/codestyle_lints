@@ -5,9 +5,11 @@
 ### Analyzer plugin
 
 - `avoid_router_bypass` warning for navigation around the project router: a navigation method of `NavigatorState` or
-  `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext`. The rule is enabled by the project's
-  `codestyle_lints: avoid_router_bypass:` section (`allow` file globs, `allow_in_dialog_builder`, `hint`) and reports
-  nothing without it. State reads (`Navigator.of`, `canPop`, `GoRouter.of(context).state`), a project router class and
+  `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext`. The rule works as soon as the plugin
+  is enabled, with the correction "Navigate through the project router." and no exceptions (the project's own router file
+  is reported too); the optional `codestyle_lints: avoid_router_bypass:` section adds `hint` and the exceptions (`allow`
+  file globs, `allow_in_dialog_builder`), and `disable` switches the rule off. A global navigator key that navigates
+  (`navigatorKey.currentState!.pop()`) is reported. State reads (`Navigator.of`, `canPop`, `GoRouter.of(context).state`), a project router class and
   `goBranch` are not reported.
 - `import_boundaries` warning for an `import` that the project's `codestyle_lints: import_boundaries:` map forbids (a new
   subsection of the `codestyle_lints` key next to `disable`). An entry lists `from`, `deny`, and optionally `except`,

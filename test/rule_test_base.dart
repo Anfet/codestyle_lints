@@ -41,7 +41,15 @@ class Navigator {
   static Future<T?> push<T extends Object?>(BuildContext context, Route<T> route) => Future.value();
 }
 
+class GlobalKey<T> {
+  T? get currentState => null;
+
+  BuildContext? get currentContext => null;
+}
+
 class NavigatorState {
+  BuildContext get context => BuildContext();
+
   bool canPop() => true;
 
   void pop<T extends Object?>([T? result]) {}
