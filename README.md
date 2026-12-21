@@ -48,9 +48,22 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | Rule | Reports | Quick fix |
 | --- | --- | --- |
 | `avoid_context_kit_alias` | A local variable whose initializer is `context.kit`, where `context` is a `BuildContext` and `kit` is a getter of an extension on `BuildContext`. The diagnostic sits on the variable name. | — |
+| `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
 
 `avoid_context_kit_alias` does not report a member read through `kit` (`context.kit.textSecondary`), a `kit` getter of
 another type (`controller.kit`), a class field, or an access that is not stored in a local variable.
+
+`avoid_dto_in_interactor_api` covers the public API of an interactor: a method, static method, operator, getter, setter,
+public field and public constructor parameter, including `@override` members. It looks at the explicit annotation, so
+`Future<XDto>`, `Stream<List<XDto>>`, `XDto?`, `void Function(XDto)` and `(XDto, int)` are reported, once per annotation.
+It does not report:
+
+- a private member, a private class (`_XInteractor`) or a class whose name does not end with `Interactor`;
+- an inferred type (`final current = XDto();`), a local variable, a body expression or an extension;
+- a name that only looks like a DTO: `XDTO`, `Dtos`, `DtoFactory`.
+
+The names are matched by suffix and case: `Interactor` for the class, `Dto` for the type. Other suffixes are not
+configurable.
 
 Rule text is fixed: the message and the correction are checked by the `consumer` CI job.
 

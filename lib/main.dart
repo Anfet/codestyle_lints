@@ -2,6 +2,7 @@ import 'package:analysis_server_plugin/plugin.dart';
 import 'package:analysis_server_plugin/registry.dart';
 
 import 'src/rules/avoid_context_kit_alias.dart';
+import 'src/rules/avoid_dto_in_interactor_api.dart';
 
 /// Entry point loaded by the Dart analysis server.
 final plugin = CodestyleLintsPlugin();
@@ -18,5 +19,6 @@ class CodestyleLintsPlugin extends Plugin {
   @override
   void register(PluginRegistry registry) {
     registry.registerWarningRule(AvoidContextKitAlias());
+    registry.registerWarningRule(AvoidDtoInInteractorApi());
   }
 }
