@@ -48,11 +48,28 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | Rule | Reports | Quick fix |
 | --- | --- | --- |
 | `avoid_context_kit_alias` | A local variable whose initializer is `context.kit`, where `context` is a `BuildContext` and `kit` is a getter of an extension on `BuildContext`. The diagnostic sits on the variable name. | — |
+| `avoid_debug_print` | A call of Flutter's `debugPrint` (`package:flutter`, imported directly or through a prefix). The diagnostic sits on the name `debugPrint` in the call. | — |
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
 
 `avoid_context_kit_alias` does not report a member read through `kit` (`context.kit.textSecondary`), a `kit` getter of
 another type (`controller.kit`), a class field, or an access that is not stored in a local variable.
+
+`avoid_debug_print` reports each call of Flutter's `debugPrint`, so a project writes through its logger (for example the `Logging`
+mixin). It does not report:
+
+- a method named `debugPrint` of a class, a local function, a parameter, or a `debugPrint` of another package;
+- an assignment to `debugPrint` or a read of it without a call (`final previous = debugPrint;`, `onLog: debugPrint`);
+- `print`, which is reported by `avoid_print` of `flutter_lints`; `debugPrintStack` and `debugPrintThrottled` are not reported.
+
+A tool that reads its own output from the device log may use `debugPrint` with the switch on the line above and the reason
+next to it:
+
+```dart
+// The agent test runner reads these lines from the device log.
+// ignore: avoid_debug_print
+debugPrint('AGENT_TEST $id step=$step');
+```
 
 `avoid_dto_in_interactor_api` covers the public API of an interactor: a method, static method, operator, getter, setter,
 public field and public constructor parameter, including `@override` members. It looks at the explicit annotation, so

@@ -4,6 +4,8 @@
 
 ### Analyzer plugin
 
+- `avoid_debug_print` warning for a call of Flutter's `debugPrint`; the correction suggests the project logger. A method
+  of a class, a local name, a parameter, a `debugPrint` of another package and a read without a call are not reported.
 - `avoid_dto_in_interactor_api` warning for a DTO in the explicit type annotations of the public API of an interactor
   (a class or mixin whose name ends with `Interactor`). The rule reports `Future<XDto>`, lists, nullable and function
   types, and records; a private member, an inferred type and a body expression are not reported.

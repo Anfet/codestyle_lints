@@ -2,6 +2,7 @@ import 'package:analysis_server_plugin/plugin.dart';
 import 'package:analysis_server_plugin/registry.dart';
 
 import 'src/rules/avoid_context_kit_alias.dart';
+import 'src/rules/avoid_debug_print.dart';
 import 'src/rules/avoid_dto_in_interactor_api.dart';
 import 'src/rules/specify_row_column_axes.dart';
 
@@ -20,6 +21,7 @@ class CodestyleLintsPlugin extends Plugin {
   @override
   void register(PluginRegistry registry) {
     registry.registerWarningRule(AvoidContextKitAlias());
+    registry.registerWarningRule(AvoidDebugPrint());
     registry.registerWarningRule(AvoidDtoInInteractorApi());
     registry.registerWarningRule(SpecifyRowColumnAxes());
   }
