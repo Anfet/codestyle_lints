@@ -2,6 +2,7 @@ import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
@@ -45,7 +46,7 @@ class _Visitor extends SimpleAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    _check(node.methodName);
+    _check(node, node.methodName);
   }
 
   @override
@@ -57,11 +58,11 @@ class _Visitor extends SimpleAstVisitor<void> {
       _ => null,
     };
     if (name != null) {
-      _check(name);
+      _check(node, name);
     }
   }
 
-  void _check(SimpleIdentifier name) {
+  void _check(AstNode call, SimpleIdentifier name) {
     if (name.name != 'debugPrint') {
       return;
     }
@@ -70,8 +71,33 @@ class _Visitor extends SimpleAstVisitor<void> {
       return;
     }
     final uri = element.library.uri;
-    if (uri.scheme == 'package' && uri.pathSegments.first == 'flutter') {
+    if (uri.scheme == 'package' && uri.pathSegments.first == 'flutter' && !_isIgnoredOnLineAbove(call)) {
       rule.reportAtOffset(name.offset, name.length);
     }
   }
+
+  /// Whether the line above [call] holds `// ignore: avoid_debug_print`.
+  ///
+  /// The analyzer's own `ignore` comments do not filter the diagnostics of a plugin in `dart analyze`, so the
+  /// documented exception for a tool that reads `debugPrint` output is read here.
+  bool _isIgnoredOnLineAbove(AstNode call) {
+    final unit = call.thisOrAncestorOfType<CompilationUnit>();
+    if (unit == null) {
+      return false;
+    }
+    final lines = unit.lineInfo;
+    final line = lines.getLocation(call.offset).lineNumber;
+    for (Token? comment = call.beginToken.precedingComments; comment != null; comment = comment.next) {
+      if (lines.getLocation(comment.offset).lineNumber == line - 1 && _ignoresRule(comment.lexeme)) {
+        return true;
+      }
+    }
+    return false;
+  }
+}
+
+/// Whether the comment [text] is `// ignore: ...` listing `avoid_debug_print`.
+bool _ignoresRule(String text) {
+  final match = RegExp(r'^//\s*ignore:\s*(.*)$').firstMatch(text);
+  return match != null && match.group(1)!.split(',').map((rule) => rule.trim()).contains('avoid_debug_print');
 }

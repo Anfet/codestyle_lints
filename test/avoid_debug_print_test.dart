@@ -138,6 +138,16 @@ void load(String id) {
 ''');
   }
 
+  Future<void> test_ignore_of_another_rule_on_the_line_above_reports() async {
+    const code = '''${_header}
+void load(String id) {
+  // ignore: avoid_print
+  debugPrint('loaded \$id');
+}
+''';
+    await assertDiagnostics(code, [lint(code.indexOf('debugPrint('), 'debugPrint'.length)]);
+  }
+
   Future<void> test_disabled_rule_is_not_reported() async {
     newFile(analysisOptionsPath, '''
 codestyle_lints:
