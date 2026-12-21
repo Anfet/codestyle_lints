@@ -1,0 +1,22 @@
+import 'package:analysis_server_plugin/plugin.dart';
+import 'package:analysis_server_plugin/registry.dart';
+
+import 'src/rules/avoid_context_kit_alias.dart';
+
+/// Entry point loaded by the Dart analysis server.
+final plugin = CodestyleLintsPlugin();
+
+/// Project code style rules for projects built on `flutter_commons`.
+///
+/// Every rule is a warning, so it is enabled once the include file is listed
+/// in `analysis_options.yaml`. A project switches a rule off with the
+/// `codestyle_lints: disable:` key of its own `analysis_options.yaml`.
+class CodestyleLintsPlugin extends Plugin {
+  @override
+  String get name => 'codestyle_lints';
+
+  @override
+  void register(PluginRegistry registry) {
+    registry.registerWarningRule(AvoidContextKitAlias());
+  }
+}

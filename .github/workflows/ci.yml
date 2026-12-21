@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - master
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '3.13.7'
+
+      - name: Install plugin dependencies
+        run: dart pub get
+
+      - name: Analyze plugin
+        run: dart analyze
+
+      - name: Run plugin tests
+        run: dart test
+
+  consumer:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+          cache: true
+
+      - name: Create a consumer that enables this checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          flutter create --platforms=web "$consumer"
+          cd "$consumer"
+          cat > analysis_options.yaml <<EOF
+          plugins:
+            codestyle_lints:
+              git:
+                url: file://$GITHUB_WORKSPACE
+                ref: $GITHUB_SHA
+          EOF
+          flutter pub get
+
+      - name: Check that the plugin reports the example and accepts its fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          analyze() {
+            dart analyze >"$log" 2>&1 || true
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if grep -Eq '(^| )error - ' "$log"; then
+              fail 'The consumer analysis reported an error unrelated to the plugin check.'
+            fi
+          }
+
+          # Local context.kit alias: the plugin must report it, and dart analyze may still succeed.
+          cat > lib/sample_kit_alias.dart <<'EOF'
+          import 'package:flutter/widgets.dart';
+
+          extension SampleKit on BuildContext {
+            String get kit => 'kit';
+          }
+
+          String sampleKitAlias(BuildContext context) {
+            final kit = context.kit;
+            return kit;
+          }
+          EOF
+          analyze
+          if ! grep -Eq 'warning - lib[/\\]sample_kit_alias\.dart:[0-9]+:[0-9]+ - .* - avoid_context_kit_alias$' "$log"; then
+            fail 'The codestyle_lints plugin did not report avoid_context_kit_alias; the plugin is not loaded.'
+          fi
+          if ! grep -Fq "Try reading 'context.kit' directly at each use." "$log"; then
+            fail 'The plugin did not suggest reading context.kit directly.'
+          fi
+
+          # context.kit read at each use: the same file must analyze clean.
+          cat > lib/sample_kit_alias.dart <<'EOF'
+          import 'package:flutter/widgets.dart';
+
+          extension SampleKit on BuildContext {
+            String get kit => 'kit';
+          }
+
+          String sampleKitAlias(BuildContext context) => context.kit;
+          EOF
+          analyze
+          if ! grep -Fq 'No issues found!' "$log"; then
+            fail 'The corrected sample still has diagnostics.'
+          fi
