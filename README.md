@@ -38,7 +38,8 @@ analysis. Only the root `analysis_options.yaml` of the package is read: `include
 rule named in another file is not disabled. A missing key, broken YAML or a `disable` value that is not a list
 disables nothing; unknown names are ignored.
 
-The key is shared by all rules of this plugin; new rules read their switches from the same key.
+The key is shared by all rules of this plugin; new rules read their switches from the same key. A rule that needs project
+settings reads them from a subsection of the same key named after the rule: see `import_boundaries` below.
 
 To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on the line above, or
 `// ignore_for_file: avoid_context_kit_alias` at the top of the file.
@@ -50,6 +51,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_context_kit_alias` | A local variable whose initializer is `context.kit`, where `context` is a `BuildContext` and `kit` is a getter of an extension on `BuildContext`. The diagnostic sits on the variable name. | — |
 | `avoid_debug_print` | A call of Flutter's `debugPrint` (`package:flutter`, imported directly or through a prefix). The diagnostic sits on the name `debugPrint` in the call. | — |
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
+| `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
 
 `avoid_context_kit_alias` does not report a member read through `kit` (`context.kit.textSecondary`), a `kit` getter of
@@ -95,6 +97,81 @@ same way. The correction names the missing arguments with the values Flutter use
 The rule is switched off with `codestyle_lints: disable: [specify_row_column_axes]`.
 
 Rule text is fixed: the message and the correction are checked by the `consumer` CI job.
+
+### import_boundaries
+
+The package has no layers of its own: the project describes which folders must not import which in the root
+`analysis_options.yaml`, and the rule reports every `import` that breaks the map. Without the `import_boundaries` key the
+rule is silent. Each entry says that the files in `from` must not import the targets in `deny`:
+
+```yaml
+codestyle_lints:
+  disable: []
+  import_boundaries:
+    - name: bloc-data                                   # required; named in the diagnostic
+      from: [lib/ui/**/bloc/**, lib/ui/**/*_bloc.dart]  # required; a string or a list of patterns
+      except: [lib/ui/config/**]                        # optional; sources the entry does not apply to
+      deny: [lib/data/**]                               # required; a string or a list of patterns
+      allow: [lib/data/**/mock/**]                      # optional; targets that stay allowed inside deny
+      hint: Try a domain interactor or model from lib/domain.   # optional
+```
+
+The diagnostic is a warning on the URI string of the directive:
+
+```text
+warning - lib/ui/billing/bloc/billing_bloc.dart:3:8 - Don't import 'lib/data/billing/billing_exception.dart' here (import boundary 'bloc-data'). Try a domain interactor or model from lib/domain. - import_boundaries
+```
+
+The text is `Don't import '<target>' here (import boundary '<name>').` followed by the `hint`; without a `hint` it is
+`Try importing it from a layer that '<name>' allows.` Only the project knows the allowed path, so write it in `hint`.
+
+**Matching.** The source is the path of the analyzed file from the package root, with `/`: `lib/ui/billing/bloc/billing_bloc.dart`.
+The target is the URI of the `import`, reduced to one form, so the same file gets the same diagnostic from every spelling:
+
+| URI in `lib/ui/billing/bloc/billing_bloc.dart` | Target |
+| --- | --- |
+| `package:fitplus/data/billing/billing_exception.dart` (the package's own name) | `lib/data/billing/billing_exception.dart` |
+| `../../../data/billing/billing_exception.dart` | `lib/data/billing/billing_exception.dart` |
+| `package:cloud_firestore/cloud_firestore.dart` | `package:cloud_firestore/cloud_firestore.dart` |
+| `dart:io` | `dart:io` |
+
+The own package name is the `name` of the package's `pubspec.yaml`. A pattern is compared with the whole string: `**`
+is any number of segments (also none), `*` any characters inside one segment, `?` one character. An entry applies when
+the source matches `from` and does not match `except`; it reports an import whose target matches `deny` and does not
+match `allow`. A directive gets one diagnostic, from the first entry in map order that matches.
+
+Examples of entries for typical project rules:
+
+```yaml
+codestyle_lints:
+  import_boundaries:
+    # Bloc files do not depend on the data layer.
+    - name: bloc-data
+      from: [lib/ui/**/bloc/**, lib/ui/**/*_bloc.dart]
+      deny: lib/data/**
+      hint: Try a domain interactor or model from lib/domain.
+    # The domain layer does not know Firebase.
+    - name: domain-firebase
+      from: lib/domain/**
+      deny: [package:cloud_firestore/**, package:firebase_core/**, package:cloud_functions/**]
+      hint: Try a repository interface in lib/domain implemented in lib/data.
+    # The shared layer does not import screens, except the shared widgets.
+    - name: shared-layer
+      from: [lib/ui/widgets/**, lib/theme/**, lib/utils/**]
+      deny: lib/ui/**
+      allow: lib/ui/widgets/**
+```
+
+Limits:
+
+- only the URI of an `import` directive is checked: `export`, `part`, the URIs of a conditional import
+  (`if (dart.library.io) '...'`) and what a library re-exports (`package:app_core/app_core.dart`) are not;
+- a boundary is a warning; there is no softer level, so a map holds only what the project treats as an error to fix;
+- an entry without `name`, `from` or `deny`, or with a value of the wrong type, is skipped without any message, and the
+  other entries keep working: the plugin has no file to attach a message about the map to. Check a new entry with a
+  trial import that it should forbid;
+- the map is read from the root `analysis_options.yaml` of the analyzed package only, on every analysis run;
+- `codestyle_lints: disable: [import_boundaries]` switches the rule off; the map and `disable` are read independently.
 
 ## Adding a rule
 

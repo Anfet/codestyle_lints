@@ -4,6 +4,10 @@
 
 ### Analyzer plugin
 
+- `import_boundaries` warning for an `import` that the project's `codestyle_lints: import_boundaries:` map forbids (a new
+  subsection of the `codestyle_lints` key next to `disable`). An entry lists `from`, `deny`, and optionally `except`,
+  `allow` and `hint`; a `package:` import of the package itself and a relative import of the same file give the same
+  diagnostic. Without a map the rule reports nothing, and an entry that is malformed is skipped.
 - `avoid_debug_print` warning for a call of Flutter's `debugPrint`; the correction suggests the project logger. A method
   of a class, a local name, a parameter, a `debugPrint` of another package and a read without a call are not reported.
 - `avoid_dto_in_interactor_api` warning for a DTO in the explicit type annotations of the public API of an interactor

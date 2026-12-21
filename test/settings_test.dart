@@ -40,4 +40,80 @@ codestyle_lints:
       expect(disabledRules('codestyle_lints:\n  disable:\n    - 42\n    - avoid_context_kit_alias\n'), {'avoid_context_kit_alias'});
     });
   });
+
+  group('importBoundaries', () {
+    test('reads every key of an entry, strings and lists alike', () {
+      const source = '''
+codestyle_lints:
+  disable: [avoid_debug_print]
+  import_boundaries:
+    - name: bloc-data
+      from: [lib/ui/**/bloc/**, lib/ui/**/*_bloc.dart]
+      except: lib/ui/config/**
+      deny: lib/data/**
+      allow: [lib/data/**/mock/**]
+      hint: Try a domain interactor.
+    - name: minimal
+      from: lib/domain/**
+      deny: package:cloud_firestore/**
+''';
+      final boundaries = importBoundaries(source);
+      expect(boundaries.map((boundary) => boundary.name), ['bloc-data', 'minimal']);
+      final first = boundaries.first;
+      expect(first.from, ['lib/ui/**/bloc/**', 'lib/ui/**/*_bloc.dart']);
+      expect(first.except, ['lib/ui/config/**']);
+      expect(first.deny, ['lib/data/**']);
+      expect(first.allow, ['lib/data/**/mock/**']);
+      expect(first.hint, 'Try a domain interactor.');
+      final second = boundaries.last;
+      expect(second.from, ['lib/domain/**']);
+      expect(second.except, isEmpty);
+      expect(second.allow, isEmpty);
+      expect(second.hint, isNull);
+    });
+
+    test('a map does not change the disable list, and the disable list does not change the map', () {
+      const source = 'codestyle_lints:\n  disable: [a]\n  import_boundaries:\n    - {name: n, from: x, deny: y}\n';
+      expect(disabledRules(source), {'a'});
+      expect(importBoundaries(source), hasLength(1));
+      expect(disabledRules('codestyle_lints:\n  import_boundaries: [unclosed'), isEmpty);
+      expect(importBoundaries('codestyle_lints:\n  disable: [a]\n'), isEmpty);
+    });
+
+    test('missing file, missing key, broken yaml and a value that is not a list give no entries', () {
+      expect(importBoundaries(null), isEmpty);
+      expect(importBoundaries('include: package:flutter_lints/flutter.yaml\n'), isEmpty);
+      expect(importBoundaries('codestyle_lints:\n  disable: [a]\n'), isEmpty);
+      expect(importBoundaries('codestyle_lints: [unclosed'), isEmpty);
+      expect(importBoundaries('codestyle_lints:\n  import_boundaries: lib/data/**\n'), isEmpty);
+    });
+
+    test('an entry without name, from or deny is skipped and the others stay', () {
+      const source = '''
+codestyle_lints:
+  import_boundaries:
+    - {from: x, deny: y}
+    - {name: n, deny: y}
+    - {name: n, from: x}
+    - {name: ok, from: x, deny: y}
+''';
+      expect(importBoundaries(source).map((boundary) => boundary.name), ['ok']);
+    });
+
+    test('an entry with a value of the wrong type is skipped and the others stay', () {
+      const source = '''
+codestyle_lints:
+  import_boundaries:
+    - not an entry
+    - {name: 1, from: x, deny: y}
+    - {name: n, from: 2, deny: y}
+    - {name: n, from: [x, 3], deny: y}
+    - {name: n, from: x, deny: y, allow: 4}
+    - {name: n, from: x, deny: y, except: {a: b}}
+    - {name: n, from: x, deny: y, hint: [a]}
+    - {name: ok, from: x, deny: y}
+''';
+      expect(importBoundaries(source).map((boundary) => boundary.name), ['ok']);
+    });
+  });
 }
