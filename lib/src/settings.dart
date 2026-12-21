@@ -1,7 +1,7 @@
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:yaml/yaml.dart';
 
-/// Key of the project options section that holds the rules switched off and the import boundaries.
+/// Key of the project options section that holds the rules switched off, the import boundaries and the router bypass settings.
 const settingsKey = 'codestyle_lints';
 
 /// The `codestyle_lints` section of the options text [source]; `null` when it is missing or the YAML is broken.
@@ -90,6 +90,44 @@ ImportBoundary? _boundary(Object? entry) {
   return ImportBoundary(name: name, from: from, deny: deny, except: except, allow: allow, hint: hint as String?);
 }
 
+/// The `codestyle_lints: avoid_router_bypass:` section: where navigation outside the project router stays allowed.
+class RouterBypassSettings {
+  const RouterBypassSettings({this.allow = const [], this.allowInDialogBuilder = false, this.hint});
+
+  /// Glob patterns over the `/`-separated path of the file from the package root; a matching file is not checked.
+  final List<String> allow;
+
+  /// Whether a call inside the `builder` of a modal-window function (`showDialog`...) is allowed.
+  final bool allowInDialogBuilder;
+
+  /// The project's replacement for the navigation call, shown as the correction.
+  final String? hint;
+}
+
+/// The `avoid_router_bypass` section of the options text [source]; `null` when the key is missing, so the rule stays off.
+///
+/// The key enables the rule when its value is a map or empty. A field of the wrong type is ignored: `allow` that is
+/// not a list of strings, `allow_in_dialog_builder` that is not a `bool` and `hint` that is not a string take the defaults.
+RouterBypassSettings? routerBypassSettings(String? source) {
+  final section = _section(source);
+  if (section is! YamlMap || !section.containsKey('avoid_router_bypass')) {
+    return null;
+  }
+  final value = section['avoid_router_bypass'];
+  if (value != null && value is! YamlMap) {
+    return null;
+  }
+  final map = value as YamlMap?;
+  final allow = map?['allow'];
+  final inDialog = map?['allow_in_dialog_builder'];
+  final hint = map?['hint'];
+  return RouterBypassSettings(
+    allow: allow is YamlList && allow.every((item) => item is String) ? [for (final item in allow) item as String] : const [],
+    allowInDialogBuilder: inDialog is bool && inDialog,
+    hint: hint is String ? hint : null,
+  );
+}
+
 /// A string or a list of strings as a list; `null` for any other value.
 List<String>? _patterns(Object? value) {
   if (value is String) {
@@ -121,3 +159,6 @@ bool isRuleDisabled(RuleContext context, String rule) => disabledRules(_optionsS
 
 /// The `import_boundaries` map of the `analysis_options.yaml` of the package root.
 List<ImportBoundary> projectImportBoundaries(RuleContext context) => importBoundaries(_optionsSource(context));
+
+/// The `avoid_router_bypass` settings of the `analysis_options.yaml` of the package root; `null` without the section.
+RouterBypassSettings? projectRouterBypassSettings(RuleContext context) => routerBypassSettings(_optionsSource(context));

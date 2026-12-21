@@ -64,6 +64,8 @@ jobs:
                 from: [lib/boundary_ui/**/bloc/**]
                 deny: [lib/boundary_data/**]
                 hint: Try a domain interactor or model from lib/boundary_domain.
+            avoid_router_bypass:
+              hint: Use the project router.
           EOF
           # The template has one Column without axes; name its default axes so the clean stages stay clean.
           if [ "$(grep -c 'child: Column(' lib/main.dart)" != "1" ]; then
@@ -357,4 +359,54 @@ jobs:
           analyze
           if ! grep -Fq 'No issues found!' "$log"; then
             fail 'The corrected bloc samples still have diagnostics.'
+          fi
+
+      - name: Check that the plugin reports navigation outside the router and accepts the router call
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          analyze() {
+            dart analyze >"$log" 2>&1 || true
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if grep -Eq '(^| )error - ' "$log"; then
+              fail 'The consumer analysis reported an error unrelated to the plugin check.'
+            fi
+          }
+
+          # Navigator.pop outside the router: the plugin must report it with the hint of the section, and dart analyze may still succeed.
+          cat > lib/sample_router_bypass.dart <<'EOF'
+          import 'package:flutter/widgets.dart';
+
+          void sampleRouterBypass(BuildContext context) {
+            Navigator.of(context).pop();
+          }
+          EOF
+          analyze
+          if ! grep -Eq "warning - lib[/\\]sample_router_bypass\.dart:[0-9]+:[0-9]+ - Don't navigate with 'Navigator\.pop' outside the project router\. Use the project router\. - avoid_router_bypass$" "$log"; then
+            fail 'The codestyle_lints plugin did not report avoid_router_bypass; the plugin is not loaded or the avoid_router_bypass section is not read.'
+          fi
+
+          # A call of the project's own router: the same file must analyze clean.
+          cat > lib/sample_router_bypass.dart <<'EOF'
+          class SampleRouter {
+            void pop() {}
+          }
+
+          void sampleRouterBypass(SampleRouter router) => router.pop();
+          EOF
+          analyze
+          if ! grep -Fq 'No issues found!' "$log"; then
+            fail 'The corrected router sample still has diagnostics.'
           fi

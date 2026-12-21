@@ -5,7 +5,9 @@ import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
 /// The stubs mirror only what the rules inspect: `BuildContext`, `State.context`,
 /// an extension getter `kit` on `BuildContext` next to a class with its own `kit`,
 /// `Row` and `Column` with the axis arguments and their defaults, and a `Row` and `Column`
-/// of another package that have no such arguments. `debugPrint` is a top-level function-typed
+/// of another package that have no such arguments. `Navigator`, `NavigatorState`, `showDialog` and its siblings, and the
+/// `go_router` package (`GoRouter`, its `BuildContext` extension and `StatefulNavigationShell`) have the navigation
+/// methods and state queries that `avoid_router_bypass` tells apart. `debugPrint` is a top-level function-typed
 /// variable of `package:flutter` (`foundation.dart`, re-exported by `material.dart`), and `log_stub`
 /// has a `debugPrint` function of its own.
 abstract class CodestyleRuleTest extends AnalysisRuleTest {
@@ -14,6 +16,42 @@ abstract class CodestyleRuleTest extends AnalysisRuleTest {
     final flutter = newPackage('flutter');
     flutter.addFile('lib/widgets.dart', r'''
 class BuildContext {}
+
+class Widget {}
+
+abstract class StatelessWidget extends Widget {
+  Widget build(BuildContext context);
+}
+
+class Route<T> {}
+
+class MaterialPageRoute<T> extends Route<T> {
+  MaterialPageRoute({required Widget Function(BuildContext context) builder});
+}
+
+class Navigator {
+  static NavigatorState of(BuildContext context, {bool rootNavigator = false}) => NavigatorState();
+
+  static NavigatorState? maybeOf(BuildContext context) => null;
+
+  static bool canPop(BuildContext context) => true;
+
+  static void pop<T extends Object?>(BuildContext context, [T? result]) {}
+
+  static Future<T?> push<T extends Object?>(BuildContext context, Route<T> route) => Future.value();
+}
+
+class NavigatorState {
+  bool canPop() => true;
+
+  void pop<T extends Object?>([T? result]) {}
+
+  Future<bool> maybePop<T extends Object?>([T? result]) => Future.value(true);
+
+  Future<T?> push<T extends Object?>(Route<T> route) => Future.value();
+
+  void popUntil(bool Function(Route<Object?> route) predicate) {}
+}
 
 abstract class State<T> {
   BuildContext get context => BuildContext();
@@ -48,7 +86,62 @@ void debugPrintThrottled(String? message, {int? wrapWidth}) {}
 DebugPrintCallback debugPrint = debugPrintThrottled;
 ''');
     flutter.addFile('lib/material.dart', r'''
+import 'widgets.dart';
+
 export 'foundation.dart';
+
+Future<T?> showDialog<T>({required BuildContext context, required Widget Function(BuildContext context) builder}) => Future.value();
+
+Future<T?> showModalBottomSheet<T>({required BuildContext context, required Widget Function(BuildContext context) builder}) =>
+    Future.value();
+
+Future<T?> showGeneralDialog<T>({
+  required BuildContext context,
+  required Widget Function(BuildContext context, Object animation, Object secondaryAnimation) pageBuilder,
+}) => Future.value();
+''');
+    newPackage('go_router').addFile('lib/go_router.dart', r'''
+import 'package:flutter/widgets.dart';
+
+class GoRouterLocation {
+  String get path => '';
+}
+
+class GoRouterState {
+  GoRouterLocation get uri => GoRouterLocation();
+}
+
+class GoRouter {
+  static GoRouter of(BuildContext context) => GoRouter();
+
+  static GoRouter? maybeOf(BuildContext context) => null;
+
+  GoRouterState get state => GoRouterState();
+
+  bool canPop() => true;
+
+  void go(String location) {}
+
+  void push(String location) {}
+
+  void pop<T extends Object?>([T? result]) {}
+}
+
+extension GoRouterHelper on BuildContext {
+  void go(String location) {}
+
+  void goNamed(String name) {}
+
+  void push(String location) {}
+
+  void pop<T extends Object?>([T? result]) {}
+
+  bool canPop() => true;
+}
+
+class StatefulNavigationShell {
+  void goBranch(int index) {}
+}
 ''');
     newPackage('log_stub').addFile('lib/log.dart', r'''
 void debugPrint(String message) {}

@@ -20,7 +20,8 @@ The target record uses the tag `v0.1.0`. Until that tag is published, use `ref: 
 The project's `pubspec.yaml` needs no change: the plugin is fetched by the analyzer from the record, and the project
 does not depend on it. Restart the Dart analysis server after adding the record or changing `ref`.
 
-All rules are warnings and are active as soon as the record is present. Diagnostics are shown in the IDE and by
+All rules are warnings and are active as soon as the record is present, except the rules that need a project setting
+(`import_boundaries`, `avoid_router_bypass`): they report nothing until the project writes their section. Diagnostics are shown in the IDE and by
 `dart analyze`; as of Flutter 3.44, `flutter analyze` does not report plugin diagnostics.
 
 ### Disabling a rule for a project
@@ -39,7 +40,8 @@ rule named in another file is not disabled. A missing key, broken YAML or a `dis
 disables nothing; unknown names are ignored.
 
 The key is shared by all rules of this plugin; new rules read their switches from the same key. A rule that needs project
-settings reads them from a subsection of the same key named after the rule: see `import_boundaries` below.
+settings reads them from a subsection of the same key named after the rule: see `import_boundaries` and
+`avoid_router_bypass` below.
 
 To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on the line above, or
 `// ignore_for_file: avoid_context_kit_alias` at the top of the file.
@@ -51,6 +53,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_context_kit_alias` | A local variable whose initializer is `context.kit`, where `context` is a `BuildContext` and `kit` is a getter of an extension on `BuildContext`. The diagnostic sits on the variable name. | — |
 | `avoid_debug_print` | A call of Flutter's `debugPrint` (`package:flutter`, imported directly or through a prefix). The diagnostic sits on the name `debugPrint` in the call. | — |
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
+| `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`. Without the `avoid_router_bypass` section the rule reports nothing. | — |
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
 
@@ -172,6 +175,64 @@ Limits:
   trial import that it should forbid;
 - the map is read from the root `analysis_options.yaml` of the analyzed package only, on every analysis run;
 - `codestyle_lints: disable: [import_boundaries]` switches the rule off; the map and `disable` are read independently.
+
+### avoid_router_bypass
+
+Which router a project navigates through, and where a direct `Navigator` call stays acceptable, is the project's decision.
+The rule is enabled by the `avoid_router_bypass` section of the root `analysis_options.yaml`; without the section it is
+silent (unlike `avoid_context_kit_alias`, which works as soon as the plugin is enabled), because only the project knows the
+call that replaces the bypass.
+
+```yaml
+codestyle_lints:
+  avoid_router_bypass:
+    allow:                                  # optional; files that are not checked
+      - lib/routing/**
+      - lib/ui/shared/widgets/dialogs/app_dialog_shell.dart
+    allow_in_dialog_builder: true           # optional, default false; calls inside the builder of a modal window
+    hint: Use router.pop(), or open the dialog through a pick*/show* method of AppRouter.   # optional
+```
+
+The diagnostic is a warning on the method name; `<hint>` is the `hint` of the section, or `Navigate through the project
+router.` without one:
+
+```text
+warning - lib/ui/billing/billing_screen.dart:101:34 - Don't navigate with 'Navigator.maybePop' outside the project router. <hint> - avoid_router_bypass
+```
+
+The name in the message is `Navigator.<method>` for `Navigator.of(context).<method>()` and `Navigator.<method>(context)`,
+`GoRouter.<method>` for a `GoRouter`, and `BuildContext.<method>` for the go_router extension on `BuildContext`.
+
+**What is reported.** The rule follows the element of the called method, not the names in the source:
+
+- `NavigatorState` and static `Navigator` methods that change the route stack: `push*`, `pop`, `maybePop`, `popUntil`,
+  `popAndPushNamed`, `replace*`, `removeRoute*` and the `restorable*` variants;
+- `GoRouter` methods and the go_router `BuildContext` extension methods `go`, `goNamed`, `push`, `pushNamed`,
+  `pushReplacement`, `pushReplacementNamed`, `replace`, `replaceNamed`, `pop`, `popUntil`.
+
+**What is not reported.** Reading the state is not navigation: `Navigator.of`, `Navigator.maybeOf`, `canPop`,
+`GoRouter.of(context).state`, `GoRouter.maybeOf`. A project class with its own `pop` or `push` (`router.pop()`),
+`StatefulNavigationShell.goBranch` and the creation of a `MaterialPageRoute` or `PageRouteBuilder` are not reported:
+a screen shown through a route is reported once, on the `Navigator.push` call.
+
+**Exceptions.**
+
+- `allow` lists glob patterns over the path of the file from the package root, with `/`; they match like the patterns of
+  `import_boundaries` (`**` is any number of segments, also none, `*` any characters inside one segment). Every call in
+  a matching file is accepted.
+- With `allow_in_dialog_builder: true` a call is accepted when it sits, at any closure depth, in the `builder` argument of
+  `showDialog`, `showAdaptiveDialog`, `showCupertinoDialog`, `showCupertinoModalPopup` or `showModalBottomSheet`, or in the
+  `pageBuilder` argument of `showGeneralDialog` (all from `package:flutter`). The same call in the `build` method of the
+  dialog widget is reported: the builder is where a project wires the callbacks of the dialog.
+
+Limits:
+
+- an `allow` that is not a list of strings, an `allow_in_dialog_builder` that is not a `bool` and a `hint` that is not a
+  string are ignored without a message, and the plugin keeps working with the defaults; `avoid_router_bypass:` with
+  no value enables the rule with the defaults; a value of any other type (`true`, a list) does not enable it;
+- the section is read from the root `analysis_options.yaml` of the analyzed package only, on every analysis run;
+- `codestyle_lints: disable: [avoid_router_bypass]` switches the rule off even with the section;
+- a tear-off (`onTap: Navigator.of(context).pop`) is not a call and is not reported.
 
 ## Adding a rule
 

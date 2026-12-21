@@ -7,6 +7,7 @@ import 'package:analyzer/error/error.dart';
 import 'package:analyzer/file_system/file_system.dart';
 import 'package:yaml/yaml.dart';
 
+import '../path_patterns.dart';
 import '../settings.dart';
 
 /// An `import` that the project's `codestyle_lints: import_boundaries:` map forbids.
@@ -44,13 +45,13 @@ class ImportBoundaries extends AnalysisRule {
     if (root == null) {
       return;
     }
-    final source = _relativePath(root.path, unit.file.path);
+    final source = relativePath(root.path, unit.file.path);
     if (source == null) {
       return;
     }
     final applicable = [
       for (final boundary in boundaries)
-        if (_matchesAny(boundary.from, source) && !_matchesAny(boundary.except, source)) boundary,
+        if (matchesAnyPattern(boundary.from, source) && !matchesAnyPattern(boundary.except, source)) boundary,
     ];
     if (applicable.isEmpty) {
       return;
@@ -84,7 +85,7 @@ class _Visitor extends SimpleAstVisitor<void> {
       return;
     }
     for (final boundary in boundaries) {
-      if (_matchesAny(boundary.deny, target) && !_matchesAny(boundary.allow, target)) {
+      if (matchesAnyPattern(boundary.deny, target) && !matchesAnyPattern(boundary.allow, target)) {
         final hint = boundary.hint ?? "Try importing it from a layer that '${boundary.name}' allows.";
         rule.reportAtNode(node.uri, arguments: [target, boundary.name, hint]);
         return;
@@ -128,14 +129,6 @@ class _Visitor extends SimpleAstVisitor<void> {
   }
 }
 
-/// The path of [file] from [root] with `/` separators; `null` when [file] is not inside [root].
-String? _relativePath(String root, String file) {
-  final normalizedRoot = root.replaceAll('\\', '/');
-  final normalizedFile = file.replaceAll('\\', '/');
-  final prefix = normalizedRoot.endsWith('/') ? normalizedRoot : '$normalizedRoot/';
-  return normalizedFile.startsWith(prefix) ? normalizedFile.substring(prefix.length) : null;
-}
-
 /// The `name` of the `pubspec.yaml` in [root], or `null` when it is missing, unreadable or has no name.
 String? _packageName(Folder root) {
   try {
@@ -147,46 +140,3 @@ String? _packageName(Folder root) {
     return null;
   }
 }
-
-bool _matchesAny(List<String> patterns, String path) => patterns.any((pattern) => _glob(pattern).hasMatch(path));
-
-final _globs = <String, RegExp>{};
-
-/// The pattern as a regular expression over the whole string: `**` is any number of segments (also none), `*` any
-/// characters inside one segment, `?` one character inside a segment.
-RegExp _glob(String pattern) => _globs.putIfAbsent(pattern, () {
-  final buffer = StringBuffer('^');
-  var i = 0;
-  while (i < pattern.length) {
-    final char = pattern[i];
-    if (pattern.startsWith('**', i)) {
-      final followedBySlash = pattern.startsWith('/', i + 2);
-      if (followedBySlash) {
-        buffer.write('(?:.*/)?');
-        i += 3;
-      } else {
-        // `a/**` also matches `a`: the slash before it joins the optional tail.
-        final text = buffer.toString();
-        if (text.endsWith('/')) {
-          buffer
-            ..clear()
-            ..write(text.substring(0, text.length - 1))
-            ..write('(?:/.*)?');
-        } else {
-          buffer.write('.*');
-        }
-        i += 2;
-      }
-    } else if (char == '*') {
-      buffer.write('[^/]*');
-      i++;
-    } else if (char == '?') {
-      buffer.write('[^/]');
-      i++;
-    } else {
-      buffer.write(RegExp.escape(char));
-      i++;
-    }
-  }
-  return RegExp('$buffer\$');
-});
