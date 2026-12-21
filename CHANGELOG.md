@@ -7,6 +7,8 @@
 - `avoid_dto_in_interactor_api` warning for a DTO in the explicit type annotations of the public API of an interactor
   (a class or mixin whose name ends with `Interactor`). The rule reports `Future<XDto>`, lists, nullable and function
   types, and records; a private member, an inferred type and a body expression are not reported.
+- `specify_row_column_axes` warning for a Flutter `Row` or `Column` without the `mainAxisSize` or `crossAxisAlignment`
+  argument. The correction names the Flutter default values, so the layout stays the same.
 
 ## 0.1.0
 

@@ -49,6 +49,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | --- | --- | --- |
 | `avoid_context_kit_alias` | A local variable whose initializer is `context.kit`, where `context` is a `BuildContext` and `kit` is a getter of an extension on `BuildContext`. The diagnostic sits on the variable name. | — |
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
+| `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
 
 `avoid_context_kit_alias` does not report a member read through `kit` (`context.kit.textSecondary`), a `kit` getter of
 another type (`controller.kit`), a class field, or an access that is not stored in a local variable.
@@ -64,6 +65,17 @@ It does not report:
 
 The names are matched by suffix and case: `Interactor` for the class, `Dto` for the type. Other suffixes are not
 configurable.
+
+`specify_row_column_axes` reports a `Column(children: [...])` without both arguments, and also a call with only one of
+them missing (the diagnostic names that one). It reports `const Row(...)` and `widgets.Row(...)` with an import prefix the
+same way. The correction names the missing arguments with the values Flutter uses by default (`MainAxisSize.max`,
+`CrossAxisAlignment.center`), so adding them keeps the layout. There is one diagnostic per call. It does not report:
+
+- a `Row` or `Column` that passes both arguments; each call is checked on its own, so a parent with no arguments is still
+  reported when its child has them;
+- `pw.Row` and `pw.Column` of `package:pdf`, a `Row` or `Column` declared in another library, or `Flex` and `Wrap`.
+
+The rule is switched off with `codestyle_lints: disable: [specify_row_column_axes]`.
 
 Rule text is fixed: the message and the correction are checked by the `consumer` CI job.
 
