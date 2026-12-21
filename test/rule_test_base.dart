@@ -7,7 +7,10 @@ import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
 /// `Row` and `Column` with the axis arguments and their defaults, and a `Row` and `Column`
 /// of another package that have no such arguments. `Navigator`, `NavigatorState`, `showDialog` and its siblings, and the
 /// `go_router` package (`GoRouter`, its `BuildContext` extension and `StatefulNavigationShell`) have the navigation
-/// methods and state queries that `avoid_router_bypass` tells apart. `debugPrint` is a top-level function-typed
+/// methods and state queries that `avoid_router_bypass` tells apart. The `go_router` `GoRoute` with its `builder`,
+/// `pageBuilder` and `redirect` arguments and the `extra` getter of `GoRouterState` are what `avoid_unchecked_route_extra`
+/// inspects. `require` of `flutter_commons` is the top-level function that throws without an object.
+/// `debugPrint` is a top-level function-typed
 /// variable of `package:flutter` (`foundation.dart`, re-exported by `material.dart`), and `log_stub`
 /// has a `debugPrint` function of its own.
 abstract class CodestyleRuleTest extends AnalysisRuleTest {
@@ -117,6 +120,17 @@ class GoRouterLocation {
 
 class GoRouterState {
   GoRouterLocation get uri => GoRouterLocation();
+
+  Object? get extra => null;
+}
+
+class GoRoute {
+  GoRoute({
+    String? path,
+    Object? Function(BuildContext context, GoRouterState state)? builder,
+    Object? Function(BuildContext context, GoRouterState state)? pageBuilder,
+    String? Function(BuildContext context, GoRouterState state)? redirect,
+  });
 }
 
 class GoRouter {
@@ -150,6 +164,9 @@ extension GoRouterHelper on BuildContext {
 class StatefulNavigationShell {
   void goBranch(int index) {}
 }
+''');
+    newPackage('flutter_commons').addFile('lib/flutter_commons.dart', r'''
+T require<T>(T? obj) => obj as T;
 ''');
     newPackage('log_stub').addFile('lib/log.dart', r'''
 void debugPrint(String message) {}

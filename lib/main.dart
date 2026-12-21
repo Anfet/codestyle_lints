@@ -5,6 +5,7 @@ import 'src/rules/avoid_context_kit_alias.dart';
 import 'src/rules/avoid_debug_print.dart';
 import 'src/rules/avoid_dto_in_interactor_api.dart';
 import 'src/rules/avoid_router_bypass.dart';
+import 'src/rules/avoid_unchecked_route_extra.dart';
 import 'src/rules/import_boundaries.dart';
 import 'src/rules/specify_row_column_axes.dart';
 
@@ -26,6 +27,7 @@ class CodestyleLintsPlugin extends Plugin {
     registry.registerWarningRule(AvoidDebugPrint());
     registry.registerWarningRule(AvoidDtoInInteractorApi());
     registry.registerWarningRule(AvoidRouterBypass());
+    registry.registerWarningRule(AvoidUncheckedRouteExtra());
     registry.registerWarningRule(ImportBoundaries());
     registry.registerWarningRule(SpecifyRowColumnAxes());
   }

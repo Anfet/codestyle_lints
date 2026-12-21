@@ -54,6 +54,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_debug_print` | A call of Flutter's `debugPrint` (`package:flutter`, imported directly or through a prefix). The diagnostic sits on the name `debugPrint` in the call. | — |
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
 | `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`, or `Navigate through the project router.` without one. The rule works without the `avoid_router_bypass` section. | — |
+| `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
 
@@ -235,6 +236,57 @@ Limits:
 - the section is read from the root `analysis_options.yaml` of the analyzed package only, on every analysis run;
 - `codestyle_lints: disable: [avoid_router_bypass]` switches the rule off, with the section and without it;
 - a tear-off (`onTap: Navigator.of(context).pop`) is not a call and is not reported.
+
+### avoid_unchecked_route_extra
+
+go_router keeps `extra` only while the app pushes the route. A route restored from an address (a link, a restart of the
+app) has no object, so a builder that requires it throws. The rule works as soon as the plugin is enabled, with no
+settings. It reports the read that throws:
+
+```dart
+GoRoute(pageBuilder: (context, state) => MaterialPage(child: ReportScreen(visit: state.extra! as VisitModel)));
+GoRoute(builder: (context, state) { final args = require(state.extra) as Args; return ArgsScreen(args); });
+```
+
+The diagnostic is a warning on the name `extra`:
+
+```text
+warning - lib/routing/app_routes.dart:467:61 - Don't require an object in 'extra' when the route is built. Try passing route values in path or query parameters, or check 'extra' with 'is' in the route's redirect. - avoid_unchecked_route_extra
+```
+
+**What is reported.** A read of `GoRouterState.extra` (`package:go_router`) inside the `builder` or `pageBuilder` argument of a
+`GoRoute`, at any closure depth, when the read throws without the object:
+
+- `state.extra!` and `state.extra! as T`;
+- `state.extra as T` with a non-nullable `T`, also `(state.extra as Iterable).map(...)`;
+- `require(state.extra)` of `package:flutter_commons`, also `require(state.extra) as T`.
+
+**What is not reported.** A read that does not throw, or that only passes the object on:
+
+- `state.extra as T?`, `state.extra is T ? ... : ...`, `switch (state.extra) {...}`, `T.tryParse(state.extra)`;
+- `arguments: state.extra` and `ExploreTab(extra: state.extra)`, a value handed on without a cast;
+- a read outside a `builder` or `pageBuilder` of a `GoRoute`: in a `redirect`, or in a method of the router;
+- an `extra` getter of another class, and a `GoRoute` that is not from `package:go_router`.
+
+**The check in `redirect`.** The reads of a route are accepted when the `redirect` argument of the same `GoRoute` tests
+`extra` with `is`: `state.extra is T`, or `is T` on a local variable initialized with `state.extra`:
+
+```dart
+GoRoute(
+  redirect: (context, state) {
+    final data = state.extra;
+    return data is InvitationCelebrationModel ? null : '/';
+  },
+  builder: (context, state) => InvitationCelebrationScreen(data: state.extra! as InvitationCelebrationModel),
+);
+```
+
+The rule matches the local variable by its name and does not check which type is tested: that is the review of the route.
+A `redirect` given as a function reference (not a literal function) is not looked into.
+
+**Exceptions.** A read on the line right below a `// ignore: avoid_unchecked_route_extra` comment is not reported; the
+comment states the reason, as the exception of `avoid_debug_print` does. `codestyle_lints: disable: [avoid_unchecked_route_extra]`
+switches the rule off.
 
 ## Adding a rule
 

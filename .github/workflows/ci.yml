@@ -52,6 +52,7 @@ jobs:
           consumer="$RUNNER_TEMP/codestyle_lints_consumer"
           flutter create --platforms=web "$consumer"
           cd "$consumer"
+          flutter pub add go_router
           cat > analysis_options.yaml <<EOF
           plugins:
             codestyle_lints:
@@ -409,4 +410,70 @@ jobs:
           analyze
           if ! grep -Fq 'No issues found!' "$log"; then
             fail 'The corrected router sample still has diagnostics.'
+          fi
+
+      - name: Check that the plugin reports an unchecked route extra and accepts the redirect check
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          analyze() {
+            dart analyze >"$log" 2>&1 || true
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if grep -Eq '(^| )error - ' "$log"; then
+              fail 'The consumer analysis reported an error unrelated to the plugin check.'
+            fi
+          }
+
+          # A route that requires extra without a check: the plugin must report the name extra.
+          cat > lib/sample_route_extra.dart <<'EOF'
+          import 'package:flutter/widgets.dart';
+          import 'package:go_router/go_router.dart';
+
+          class SampleVisit {}
+
+          Widget sampleScreen(SampleVisit visit) => const SizedBox();
+
+          final sampleUnchecked = GoRoute(
+            path: '/sample',
+            builder: (context, state) => sampleScreen(state.extra! as SampleVisit),
+          );
+          EOF
+          analyze
+          if ! grep -Eq "warning - lib[/\\]sample_route_extra\.dart:[0-9]+:[0-9]+ - Don't require an object in 'extra' when the route is built\. Try passing route values in path or query parameters, or check 'extra' with 'is' in the route's redirect\. - avoid_unchecked_route_extra$" "$log"; then
+            fail 'The codestyle_lints plugin did not report avoid_unchecked_route_extra; the plugin is not loaded or the go_router dependency is missing.'
+          fi
+
+          # The same route with an is-check of extra in its redirect: the same file must analyze clean.
+          cat > lib/sample_route_extra.dart <<'EOF'
+          import 'package:flutter/widgets.dart';
+          import 'package:go_router/go_router.dart';
+
+          class SampleVisit {}
+
+          Widget sampleScreen(SampleVisit visit) => const SizedBox();
+
+          final sampleChecked = GoRoute(
+            path: '/sample',
+            redirect: (context, state) {
+              final data = state.extra;
+              return data is SampleVisit ? null : '/';
+            },
+            builder: (context, state) => sampleScreen(state.extra! as SampleVisit),
+          );
+          EOF
+          analyze
+          if ! grep -Fq 'No issues found!' "$log"; then
+            fail 'The route with the redirect check still has diagnostics.'
           fi
