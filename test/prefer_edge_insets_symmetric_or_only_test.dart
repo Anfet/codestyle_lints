@@ -60,6 +60,8 @@ class PreferEdgeInsetsSymmetricOrOnlyTest extends CodestyleRuleTest {
 
   Future<void> test_four_zero_sides_become_zero() => _assertRow('EdgeInsets.fromLTRB(0, 0, 0, 0)', 'EdgeInsets.zero');
 
+  Future<void> test_const_keyword_is_dropped_before_the_static_zero() => _assertRow('const EdgeInsets.fromLTRB(0, 0, 0, 0)', 'EdgeInsets.zero');
+
   Future<void> test_unequal_sides_become_only_without_zero_sides() =>
       _assertRow('EdgeInsets.fromLTRB(16, 8, 0, 0)', 'EdgeInsets.only(left: 16, top: 8)');
 

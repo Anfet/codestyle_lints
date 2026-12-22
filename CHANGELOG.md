@@ -64,7 +64,7 @@
   argument. The correction names the Flutter default values, so the layout stays the same.
 - `prefer_edge_insets_symmetric_or_only` advice (info), off until the project lists it under `codestyle_lints: enable:`: an
   `EdgeInsets.fromLTRB` of Flutter with four sides is reported on its name with the shorthand that the sides allow (`zero`,
-  `all`, `symmetric` or `only`). The quick fix replaces the creation and keeps `const`; `EdgeInsetsDirectional`,
+  `all`, `symmetric` or `only`). The quick fix replaces the creation and keeps `const` (dropped before `zero`); `EdgeInsetsDirectional`,
   `EdgeInsets.fromViewPadding` and generated code are not reported.
 
 ## 0.1.0

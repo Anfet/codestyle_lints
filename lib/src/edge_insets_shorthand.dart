@@ -6,7 +6,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 /// Two sides are equal when their source text is the same or when both are number literals of the same value (`16` and
 /// `16.0`); `16.w` and `16.h` differ. A side is zero when it is the literal `0` or `0.0`. The shorthand is `zero` for four
 /// zeros, `all` for four equal sides, `symmetric` when left equals right and top equals bottom (a zero pair is left out),
-/// and `only` with the non-zero sides otherwise. The `const` keyword and an import prefix stay as written.
+/// and `only` with the non-zero sides otherwise. An import prefix stays as written, and so does the `const` keyword, except
+/// before `zero`: it is a static field, not a constructor.
 String? edgeInsetsShorthand(InstanceCreationExpression node) {
   final arguments = node.argumentList.arguments;
   final positional = arguments.whereType<Expression>().toList();
@@ -18,11 +19,11 @@ String? edgeInsetsShorthand(InstanceCreationExpression node) {
   final right = positional[2];
   final bottom = positional[3];
   final sides = [left, top, right, bottom];
-  final head = node.keyword == null ? '' : 'const ';
+  final head = node.keyword?.lexeme == 'const' ? 'const ' : '';
   final type = node.constructorName.type.toSource();
 
   if (sides.every(_isZero)) {
-    return '$head$type.zero';
+    return '$type.zero';
   }
   if (sides.every((side) => _sameSide(side, left))) {
     return '$head$type.all(${left.toSource()})';
