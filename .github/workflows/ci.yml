@@ -477,3 +477,48 @@ jobs:
           if ! grep -Fq 'No issues found!' "$log"; then
             fail 'The route with the redirect check still has diagnostics.'
           fi
+
+      - name: Check that the plugin reports fromEnvironment without const and accepts its fix
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          analyze() {
+            dart analyze >"$log" 2>&1 || true
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if grep -Eq '(^| )error - ' "$log"; then
+              fail 'The consumer analysis reported an error unrelated to the plugin check.'
+            fi
+          }
+
+          # String.fromEnvironment without const: the plugin must report it and suggest const, and dart analyze may still succeed.
+          cat > lib/sample_from_environment.dart <<'EOF'
+          String sampleApiUrl() => String.fromEnvironment('API_URL');
+          EOF
+          analyze
+          if ! grep -Eq 'warning - lib[/\\]sample_from_environment\.dart:[0-9]+:[0-9]+ - .* - const_from_environment$' "$log"; then
+            fail 'The codestyle_lints plugin did not report const_from_environment; the plugin is not loaded.'
+          fi
+          if ! grep -Fq "Try adding 'const'." "$log"; then
+            fail 'The plugin did not suggest adding const.'
+          fi
+
+          # The same call with const: the same file must analyze clean.
+          cat > lib/sample_from_environment.dart <<'EOF'
+          String sampleApiUrl() => const String.fromEnvironment('API_URL');
+          EOF
+          analyze
+          if ! grep -Fq 'No issues found!' "$log"; then
+            fail 'The corrected fromEnvironment sample still has diagnostics.'
+          fi

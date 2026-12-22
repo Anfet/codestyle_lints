@@ -4,6 +4,12 @@
 
 ### Analyzer plugin
 
+- `const_from_environment` warning for a call of `fromEnvironment` of `String`, `int` or `bool`, or of `hasEnvironment`
+  of `bool` (`dart:core`), outside a constant context; the diagnostic sits on the constructor name. The quick fix "Add
+  'const'" puts `const` before the call when its arguments are literals or `const` variables; another argument keeps the
+  warning without a fix. A `const` call, a call in a constant context (a `const` variable or field, a `const` collection
+  or constructor argument, a default value, an annotation) and a `fromEnvironment` of another class are not reported;
+  `disable` switches the rule off.
 - `avoid_unchecked_route_extra` warning for a read of go_router's `GoRouterState.extra` inside the `builder` or `pageBuilder`
   of a `GoRoute` that throws without the object: `state.extra!`, `state.extra as T` with a non-nullable `T`, and
   `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule

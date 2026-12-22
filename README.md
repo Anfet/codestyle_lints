@@ -55,6 +55,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
 | `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`, or `Navigate through the project router.` without one. The rule works without the `avoid_router_bypass` section. | — |
 | `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
+| `const_from_environment` | A call of `String.fromEnvironment`, `int.fromEnvironment`, `bool.fromEnvironment` or `bool.hasEnvironment` (`dart:core`) that is not `const` and not in a constant context. The diagnostic sits on the constructor name. The quick fix adds `const` before the call when its arguments are literals or `const` variables. | Adds `const` |
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
 
@@ -289,6 +290,45 @@ A `redirect` given as a function reference (not a literal function) is not looke
 **Exceptions.** A read on the line right below a `// ignore: codestyle_lints/avoid_unchecked_route_extra` comment is not
 reported; the comment states the reason. The analyzer applies the comment with the `codestyle_lints/` prefix; the form without
 the prefix does not hide the diagnostic. `codestyle_lints: disable: [avoid_unchecked_route_extra]` switches the rule off.
+
+### const_from_environment
+
+`String.fromEnvironment` reads a value given with `--dart-define`, and the analyzer accepts the call only in a constant
+context. Without `const` the value is not guaranteed to be read at compile time. The rule works as soon as the plugin is
+enabled and reports the call on the constructor name:
+
+```dart
+final apiUrl = String.fromEnvironment('API_URL');
+```
+
+The diagnostic is a warning on the name `fromEnvironment`:
+
+```text
+warning - lib/config.dart:3:23 - 'String.fromEnvironment' works only in a constant context. Try adding 'const'. - const_from_environment
+```
+
+**What is reported.** A call of `fromEnvironment` of `String`, `int` or `bool`, and of `hasEnvironment` of `bool`, all from
+`dart:core`, that is not `const` and is not in a constant context:
+
+- `final a = String.fromEnvironment('A');`, `int.fromEnvironment('N', defaultValue: 3)`;
+- `if (bool.hasEnvironment('X'))`.
+
+**The quick fix.** "Add 'const'" puts `const` before the call. It is offered when every argument is a literal or a `const`
+variable, so the call can be constant:
+
+```dart
+final apiUrl = const String.fromEnvironment('API_URL');
+```
+
+A call with an argument that is not a constant, such as `String.fromEnvironment(name)`, is reported without a correction:
+such a call cannot be made constant and has to be rewritten.
+
+**What is not reported.** A call that is already constant or is in a constant context: an explicit `const` (`const String.fromEnvironment('A')`),
+a `const` variable or a `static const` field, an element of a `const` collection, an argument of a `const` constructor,
+a default value of a parameter, and an annotation argument. A `fromEnvironment` or `hasEnvironment` of another class or
+library is not reported.
+
+**Exceptions.** `codestyle_lints: disable: [const_from_environment]` switches the rule off.
 
 ## Adding a rule
 

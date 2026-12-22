@@ -1,4 +1,10 @@
+import 'package:analysis_server_plugin/edit/dart/correction_producer.dart';
+import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer_plugin/protocol/protocol_common.dart';
+import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
+import 'package:analyzer_testing/src/analysis_rule/pub_package_resolution.dart' show ExpectedDiagnostic; // ignore: implementation_imports
+import 'package:test/test.dart';
 
 /// Rule test with minimal `flutter`, `pdf` and app UI kit stubs.
 ///
@@ -198,5 +204,48 @@ class Controller {
 }
 ''');
     super.setUp();
+  }
+
+  /// Asserts that [code] reports exactly [diagnostic], applies [producer] at
+  /// it and compares the fixed code with [expected].
+  Future<void> assertFix(
+    String code,
+    ExpectedDiagnostic diagnostic,
+    ResolvedCorrectionProducer Function(CorrectionProducerContext context) producer,
+    String expected,
+  ) async {
+    final builder = await _computeFix(code, diagnostic, producer);
+    final edits = builder.sourceChange.edits.single.edits;
+    expect(SourceEdit.applySequence(code, edits), expected);
+  }
+
+  /// Asserts that [code] reports exactly [diagnostic] and that [producer] offers no change at it.
+  Future<void> assertNoFix(
+    String code,
+    ExpectedDiagnostic diagnostic,
+    ResolvedCorrectionProducer Function(CorrectionProducerContext context) producer,
+  ) async {
+    final builder = await _computeFix(code, diagnostic, producer);
+    expect(builder.sourceChange.edits, isEmpty);
+  }
+
+  Future<ChangeBuilder> _computeFix(
+    String code,
+    ExpectedDiagnostic diagnostic,
+    ResolvedCorrectionProducer Function(CorrectionProducerContext context) producer,
+  ) async {
+    await assertDiagnostics(code, [diagnostic]);
+    final reported = result.diagnostics.single;
+    final library = await result.session.getResolvedLibrary(result.path) as ResolvedLibraryResult;
+    final context = CorrectionProducerContext.createResolved(
+      libraryResult: library,
+      unitResult: result,
+      diagnostic: reported,
+      selectionOffset: reported.offset,
+      selectionLength: reported.length,
+    );
+    final builder = ChangeBuilder(session: result.session, defaultEol: '\n');
+    await producer(context).compute(builder);
+    return builder;
   }
 }
