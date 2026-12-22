@@ -15,8 +15,9 @@ import '../settings.dart';
 /// `analysis_options.yaml`.
 ///
 /// The advice sits on a static member of `Colors` of `package:flutter` or `package:material_ui` (the Material library
-/// published apart from Flutter) other than `transparent`, and on a creation of `Color`, `Color.fromARGB` or `Color.fromRGBO` of `dart:ui` whose arguments are all number literals. A color computed
-/// from a value, `CupertinoColors` and generated code are not reported. A theme file is excluded with
+/// published apart from Flutter) other than `transparent`, and on a creation of `Color`, `Color.fromARGB` or
+/// `Color.fromRGBO` of `dart:ui` whose arguments are all number literals. A color computed from a value,
+/// `CupertinoColors` and generated code are not reported. A theme file is excluded with
 /// `// ignore_for_file: codestyle_lints/avoid_raw_color`.
 class AvoidRawColor extends AnalysisRule {
   static const LintCode code = LintCode(
