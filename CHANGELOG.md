@@ -4,6 +4,16 @@
 
 ### Analyzer plugin
 
+- UI handle advice (info), each rule off until the project lists it under `codestyle_lints: enable:`:
+  `missing_widget_key` for an interactive control of Flutter or `material_ui` without `key:` (buttons, `IconButton`,
+  `FloatingActionButton`, text fields, `Checkbox`, `Switch`, `Radio`, and `ListTile`, `InkWell`, `GestureDetector` with
+  `onTap` or `onLongPress`), `widget_key_format` for a `Key` or `ValueKey` literal that is not `snake_case` of two or more
+  words (or whose prefix before an interpolation does not end with `_`), `index_widget_key` for a key that uses the
+  `index` of an item builder of `ListView`, `GridView`, `PageView` or `SliverChildBuilderDelegate`,
+  `icon_button_without_tooltip` for an `IconButton` without `tooltip:` (the `child` of a `Tooltip`, or of a `Semantics` with
+  a `label`, is labeled by its parent and not reported), and `duplicate_widget_key` for the second and
+  following equal literal keys of a file. The new `codestyle_lints: ui_handles: widgets:` section lists the project's UI
+  kit controls for `missing_widget_key`; the controls inside a listed class are not reported. Generated code is not reported.
 - `avoid_asset_path_string` advice (info), off until the project lists it under `codestyle_lints: enable:`: a string under
   `lib/` that starts with `assets/`, also an interpolated one, is reported with the advice to use the generated `Assets`
   class (FlutterGen). A plain literal that names a folder (no `.` in its last segment) and generated code are not reported.

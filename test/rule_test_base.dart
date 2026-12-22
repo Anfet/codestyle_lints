@@ -21,6 +21,8 @@ import 'package:test/test.dart';
 /// variable of `package:flutter` (`foundation.dart`, re-exported by `material.dart`), and `log_stub`
 /// has a `debugPrint` function of its own. `Colors` with its `MaterialColor` and `CupertinoColors` are the palettes that
 /// `avoid_raw_color` tells apart; they build on `dart:ui`, so a test that uses them sets `addFlutterPackageDep`.
+/// `Key`, `ValueKey` and `ObjectKey` (`foundation.dart`) and the controls, tap targets and item builders of `handles.dart`
+/// (re-exported by `material.dart`) are what the UI handle advice inspects.
 abstract class CodestyleRuleTest extends AnalysisRuleTest {
   @override
   void setUp() {
@@ -103,12 +105,35 @@ typedef DebugPrintCallback = void Function(String? message, {int? wrapWidth});
 void debugPrintThrottled(String? message, {int? wrapWidth}) {}
 
 DebugPrintCallback debugPrint = debugPrintThrottled;
+
+class Key {
+  const factory Key(String value) = ValueKey<String>;
+
+  const Key.empty();
+}
+
+class LocalKey extends Key {
+  const LocalKey() : super.empty();
+}
+
+class ValueKey<T> extends LocalKey {
+  const ValueKey(this.value);
+
+  final T value;
+}
+
+class ObjectKey extends LocalKey {
+  const ObjectKey(this.value);
+
+  final Object? value;
+}
 ''');
     flutter.addFile('lib/material.dart', r'''
 import 'widgets.dart';
 
 export 'colors.dart';
 export 'foundation.dart';
+export 'handles.dart';
 export 'painting.dart';
 
 Future<T?> showDialog<T>({required BuildContext context, required Widget Function(BuildContext context) builder}) => Future.value();
@@ -137,6 +162,120 @@ abstract final class Colors {
   static const Color black = Color(0xFF000000);
   static const MaterialColor grey = MaterialColor(0xFF9E9E9E);
   static const MaterialColor red = MaterialColor(0xFFF44336);
+}
+''');
+    flutter.addFile('lib/handles.dart', r'''
+import 'foundation.dart';
+import 'widgets.dart';
+
+typedef ItemBuilder = Widget? Function(BuildContext context, int index);
+
+class Icon extends Widget {
+  Icon(Object? icon, {Key? key});
+}
+
+abstract final class Icons {
+  static const Object close = Object();
+}
+
+class Text extends Widget {
+  Text(String data, {Key? key});
+}
+
+class ElevatedButton extends Widget {
+  ElevatedButton({Key? key, required void Function()? onPressed, required Widget? child});
+
+  ElevatedButton.icon({Key? key, required void Function()? onPressed, required Widget icon, required Widget label});
+}
+
+class FilledButton extends Widget {
+  FilledButton({Key? key, required void Function()? onPressed, required Widget? child});
+}
+
+class OutlinedButton extends Widget {
+  OutlinedButton({Key? key, required void Function()? onPressed, required Widget? child});
+}
+
+class TextButton extends Widget {
+  TextButton({Key? key, required void Function()? onPressed, required Widget? child});
+}
+
+class IconButton extends Widget {
+  IconButton({Key? key, required void Function()? onPressed, required Widget icon, String? tooltip});
+
+  IconButton.filled({Key? key, required void Function()? onPressed, required Widget icon, String? tooltip});
+}
+
+class FloatingActionButton extends Widget {
+  FloatingActionButton({Key? key, required void Function()? onPressed, Widget? child});
+
+  FloatingActionButton.extended({Key? key, required void Function()? onPressed, required Widget label});
+}
+
+class TextField extends Widget {
+  TextField({Key? key, void Function(String value)? onChanged});
+}
+
+class TextFormField extends Widget {
+  TextFormField({Key? key, void Function(String value)? onChanged});
+}
+
+class Checkbox extends Widget {
+  Checkbox({Key? key, required bool? value, required void Function(bool? value)? onChanged});
+}
+
+class Switch extends Widget {
+  Switch({Key? key, required bool value, required void Function(bool value)? onChanged});
+}
+
+class Radio<T> extends Widget {
+  Radio({Key? key, required T value});
+}
+
+class ListTile extends Widget {
+  ListTile({Key? key, Widget? title, void Function()? onTap, void Function()? onLongPress});
+}
+
+class InkWell extends Widget {
+  InkWell({Key? key, Widget? child, void Function()? onTap, void Function()? onLongPress});
+}
+
+class GestureDetector extends Widget {
+  GestureDetector({
+    Key? key,
+    Widget? child,
+    void Function()? onTap,
+    void Function()? onLongPress,
+    void Function(Object details)? onPanUpdate,
+  });
+}
+
+class ListView extends Widget {
+  ListView({Key? key, List<Widget> children = const []});
+
+  ListView.builder({Key? key, required ItemBuilder itemBuilder, int? itemCount});
+
+  ListView.separated({Key? key, required ItemBuilder itemBuilder, required ItemBuilder separatorBuilder, required int itemCount});
+}
+
+class GridView extends Widget {
+  GridView.builder({Key? key, required ItemBuilder itemBuilder, int? itemCount});
+}
+
+class PageView extends Widget {
+  PageView.builder({Key? key, required ItemBuilder itemBuilder, int? itemCount});
+}
+
+class Tooltip extends Widget {
+  Tooltip({Key? key, String? message, Widget? child});
+}
+
+class Semantics extends Widget {
+  Semantics({Key? key, String? label, bool? button, Widget? child});
+}
+
+class SliverChildBuilderDelegate {
+  SliverChildBuilderDelegate(ItemBuilder builder, {int? childCount});
 }
 ''');
     flutter.addFile('lib/painting.dart', r'''

@@ -843,3 +843,69 @@ jobs:
 
           cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
           rm lib/sample_asset_path.dart
+
+      - name: Check that the plugin advises on UI handles only when the project enables the rules
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          # Advice alone must not fail dart analyze, so its exit code is checked.
+          analyze() {
+            local status=0
+            dart analyze >"$log" 2>&1 || status=$?
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if [ "$status" != 0 ]; then
+              fail "dart analyze failed with code $status on a consumer that has advice only."
+            fi
+          }
+
+          rules='missing_widget_key widget_key_format index_widget_key icon_button_without_tooltip duplicate_widget_key'
+
+          cat > lib/sample_ui_handles.dart <<'EOF'
+          import 'package:flutter/material.dart';
+
+          List<Widget> sampleUiHandles(VoidCallback buy) => [
+            ElevatedButton(onPressed: buy, child: const Text('Buy')),
+            IconButton(key: const ValueKey('plans_close'), icon: const Icon(Icons.close), onPressed: buy),
+            TextButton(key: const ValueKey('plans_close'), onPressed: buy, child: const Text('Close')),
+            TextButton(key: const ValueKey('Help'), onPressed: buy, child: const Text('Help')),
+            ListView.builder(itemBuilder: (context, index) => ListTile(key: ValueKey(index), onTap: buy)),
+          ];
+          EOF
+
+          # Without the enable key the rules are silent, also for the controls of the flutter create template.
+          analyze
+          for rule in $rules; do
+            if grep -Fq " - $rule" "$log"; then
+              fail "The plugin reported $rule without the enable key."
+            fi
+          done
+
+          cp analysis_options.yaml "$RUNNER_TEMP/analysis_options.backup.yaml"
+          sed -i "s/^codestyle_lints:\$/codestyle_lints:\n  enable: [${rules// /, }]/" analysis_options.yaml
+          analyze
+          for rule in $rules; do
+            if ! grep -Eq "info - lib[/\\\\]sample_ui_handles\.dart:[0-9]+:[0-9]+ - .* - $rule\$" "$log"; then
+              fail "The codestyle_lints plugin did not report $rule with the enable key."
+            fi
+          done
+          if ! grep -Fq "The interactive widget 'ElevatedButton' has no key." "$log"; then
+            fail 'The plugin did not name the control without a key.'
+          fi
+          if ! grep -Fq "The 'IconButton' has no tooltip." "$log"; then
+            fail 'The plugin did not report the IconButton without a tooltip.'
+          fi
+
+          cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
+          rm lib/sample_ui_handles.dart

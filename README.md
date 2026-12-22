@@ -36,8 +36,9 @@ codestyle_lints:
     - avoid_raw_color
 ```
 
-The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string`, `avoid_raw_color` and
-`prefer_edge_insets_symmetric_or_only`.
+The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string`, `avoid_raw_color`,
+`prefer_edge_insets_symmetric_or_only` and the UI handle rules `missing_widget_key`, `widget_key_format`, `index_widget_key`,
+`icon_button_without_tooltip` and `duplicate_widget_key` (see "UI handles").
 
 ### Disabling a rule for a project
 
@@ -56,7 +57,7 @@ disables nothing; unknown names are ignored.
 
 The key is shared by all rules of this plugin; new rules read their switches from the same key. A rule that needs project
 settings reads them from a subsection of the same key named after the rule: see `import_boundaries` and
-`avoid_router_bypass` below.
+`avoid_router_bypass` below. The UI handle rules share one subsection, `ui_handles`.
 
 To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on the line above, or
 `// ignore_for_file: avoid_context_kit_alias` at the top of the file.
@@ -76,9 +77,14 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_silent_catch` | A `catch` clause whose exception parameter is named only with underscores (`_`, `__`), with a block that has no statement and no comment inside its braces. The diagnostic sits on the `catch` keyword. An empty `catch (e) {}` is left to `empty_catches` of `flutter_lints`. | — |
 | `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
 | `const_from_environment` | A call of `String.fromEnvironment`, `int.fromEnvironment`, `bool.fromEnvironment` or `bool.hasEnvironment` (`dart:core`) that is not `const` and not in a constant context. The diagnostic sits on the constructor name. The quick fix adds `const` before the call when its arguments are constants. | Adds `const` |
+| `duplicate_widget_key` | Advice, opt-in. The second and each following `Key` or `ValueKey` with the same plain string literal in one file. The diagnostic sits on the literal and names the key. | — |
+| `icon_button_without_tooltip` | Advice, opt-in. A creation of `IconButton` (`package:flutter` or `package:material_ui`, any constructor) without `tooltip:`. The diagnostic sits on the class name. | — |
+| `index_widget_key` | Advice, opt-in. A `Key`, `ValueKey` or `ObjectKey` whose value uses the `index` of an item builder of `ListView`, `GridView`, `PageView` or `SliverChildBuilderDelegate`. The diagnostic sits on the key creation. | — |
+| `missing_widget_key` | Advice, opt-in. A creation without `key:` of an interactive control of `package:flutter` or `package:material_ui`, or of a project class listed under `ui_handles: widgets:`. The diagnostic sits on the class name and names it. | — |
 | `prefer_edge_insets_symmetric_or_only` | Advice, opt-in. A creation of `EdgeInsets.fromLTRB` of `package:flutter` with four positional sides. The diagnostic sits on the name `fromLTRB`, and the correction is the shorthand that the sides allow: `zero`, `all`, `symmetric` or `only`. | Replaces the creation with that shorthand; `const` is kept, except before `zero`. |
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
+| `widget_key_format` | Advice, opt-in. The string literal of a `Key` or `ValueKey` that is not `snake_case` of two or more words, or whose text before the first interpolation is not `snake_case` ending with `_`. The diagnostic sits on the literal. | — |
 
 `avoid_context_kit_alias` does not report a member read through `kit` (`context.kit.textSecondary`), a `kit` getter of
 another type (`controller.kit`), a class field, or an access that is not stored in a local variable.
@@ -534,6 +540,70 @@ The message is `Prefer 'EdgeInsets.symmetric' or 'EdgeInsets.only' over 'EdgeIns
 
 It does not report `EdgeInsetsDirectional.fromSTEB`, `EdgeInsets.fromViewPadding`, a creation with named arguments or
 without four sides, and generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header).
+
+### UI handles
+
+Tests and Flutter Driver find an interactive control by a stable handle: a `ValueKey<String>` named `<screen>_<element>`,
+an item key built from the item id, and a `tooltip` on an icon-only button. Five advice rules check these handles. Each is
+switched on by its own name, so a project takes the ones it needs:
+
+```yaml
+codestyle_lints:
+  enable: [missing_widget_key, widget_key_format, index_widget_key, icon_button_without_tooltip, duplicate_widget_key]
+  ui_handles:
+    widgets: [AppButton, AppIconButton] # optional: the project's UI kit controls
+```
+
+The rules report on existing code too, so a project sees them in the files it changes and does not retrofit untouched
+screens: `style_check.py` lists info diagnostics of the changed files only.
+
+```dart
+ElevatedButton(onPressed: _buy, child: label); // missing_widget_key on ElevatedButton
+ElevatedButton(key: const ValueKey('plans_buy'), onPressed: _buy, child: label); // not reported
+ValueKey('BuyButton'); // widget_key_format: not snake_case
+ValueKey('buy'); // widget_key_format: one word
+ValueKey('tile${plan.id}'); // widget_key_format: the prefix does not end with '_'
+ValueKey('plan_tile_${plan.id}'); // not reported
+ListView.builder(itemBuilder: (context, i) => Tile(key: ValueKey('row_$i'))); // index_widget_key
+ListView.builder(itemBuilder: (context, i) => Tile(key: ValueKey('row_${items[i].id}'))); // not reported
+IconButton(icon: const Icon(Icons.close), onPressed: _close); // icon_button_without_tooltip
+```
+
+**`missing_widget_key`.** The interactive controls are `ElevatedButton`, `FilledButton`, `OutlinedButton`, `TextButton`,
+`IconButton`, `FloatingActionButton`, `TextField`, `TextFormField`, `Checkbox`, `Switch` and `Radio` with any constructor,
+and `ListTile`, `InkWell` and `GestureDetector` with `onTap` or `onLongPress`, all of `package:flutter` or
+`package:material_ui`. A class of the project is a control when it is listed under `ui_handles: widgets:` (a class name,
+matched in any library). Inside the declaration of a listed class its own Flutter controls are not reported: the place
+that uses the class carries the key. A `widgets` value that is not a list of strings is ignored. The message is
+`The interactive widget '<name>' has no key.`, the correction is
+`Try a key such as 'ValueKey('<screen>_<element>')' so that a UI check finds the widget.`
+
+**`widget_key_format`.** A plain literal matches `^[a-z0-9]+(_[a-z0-9]+)+$`; in an interpolated string the text before the
+first interpolation is `snake_case` and ends with `_`. A string that starts with an interpolation, a key from a constant
+or another expression, and `ObjectKey` are not checked. The rule does not compare the `<screen>` part with the screen: the
+screen name is not derived reliably from the code. The message is
+`The widget key isn't named '<screen>_<element>' in snake_case.`, the correction is
+`Try a name such as 'plans_buy_button', or a prefix such as 'plan_tile_' before an interpolation.`
+
+**`index_widget_key`.** The `index` is the second parameter of the `itemBuilder` or `separatorBuilder` of `ListView`
+(`builder`, `separated`), `GridView.builder` and `PageView.builder`, and of the builder of `SliverChildBuilderDelegate`
+(`package:flutter` or `package:material_ui`). An index that only selects the item (`items[i].id`) is not a use; any other
+use is, including `items.elementAt(i)`. Other builders (`SliverList.builder`, a project's own list) are not checked. The
+message is `Don't build a widget key from the list index.`, the correction is
+`Try a key built from the item id, such as 'ValueKey('plan_tile_${plan.id}')'.`
+
+**`icon_button_without_tooltip`.** Only `IconButton` is checked: an icon-only control of another kind is not told apart
+from one with text without its `Semantics`, so it is not reported. An `IconButton` that is the `child` of a `Tooltip`, or
+of a `Semantics` with a `label`, is labeled by that parent and is not reported. The rule does not check that the tooltip is
+translated. The message is `The 'IconButton' has no tooltip.`, the correction is
+`Try a 'tooltip' that names the action; it labels the button for accessibility and UI checks.`
+
+**`duplicate_widget_key`.** Keys are compared within one file by the value of a plain literal in `Key` or `ValueKey`;
+interpolated strings and keys from constants are not compared, and neither are keys of different files. The message is
+`The widget key '<key>' is already used in this file.`, the correction is `Try a key that names this widget only.`
+
+None of the five rules reports generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header). One
+place is excluded with `// ignore: codestyle_lints/<rule>`.
 
 ## Adding a rule
 

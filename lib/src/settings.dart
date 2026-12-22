@@ -1,8 +1,8 @@
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:yaml/yaml.dart';
 
-/// Key of the project options section that holds the rules switched off or on, the import boundaries and the router bypass
-/// settings.
+/// Key of the project options section that holds the rules switched off or on, the import boundaries, the router bypass
+/// and the UI handle settings.
 const settingsKey = 'codestyle_lints';
 
 /// The `codestyle_lints` section of the options text [source]; `null` when it is missing or the YAML is broken.
@@ -130,6 +130,21 @@ RouterBypassSettings routerBypassSettings(String? source) {
   );
 }
 
+/// Class names listed under `codestyle_lints: ui_handles: widgets:` in the options text [source]: the project's UI kit
+/// controls that the key advice treats as interactive.
+///
+/// The section is optional. A missing key, broken YAML, a `ui_handles` value that is not a map and a `widgets` value that
+/// is not a list of strings yield no names.
+Set<String> uiHandleWidgets(String? source) {
+  final section = _section(source);
+  final value = section is YamlMap ? section['ui_handles'] : null;
+  final widgets = value is YamlMap ? value['widgets'] : null;
+  if (widgets is! YamlList || !widgets.every((item) => item is String)) {
+    return {};
+  }
+  return {for (final item in widgets) item as String};
+}
+
 /// A string or a list of strings as a list; `null` for any other value.
 List<String>? _patterns(Object? value) {
   if (value is String) {
@@ -167,3 +182,6 @@ List<ImportBoundary> projectImportBoundaries(RuleContext context) => importBound
 
 /// The `avoid_router_bypass` settings of the `analysis_options.yaml` of the package root; the defaults without the section.
 RouterBypassSettings projectRouterBypassSettings(RuleContext context) => routerBypassSettings(_optionsSource(context));
+
+/// The `ui_handles: widgets:` class names of the `analysis_options.yaml` of the package root.
+Set<String> projectUiHandleWidgets(RuleContext context) => uiHandleWidgets(_optionsSource(context));

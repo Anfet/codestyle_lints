@@ -15,9 +15,14 @@ import 'src/rules/avoid_router_bypass.dart';
 import 'src/rules/avoid_silent_catch.dart';
 import 'src/rules/avoid_unchecked_route_extra.dart';
 import 'src/rules/const_from_environment.dart';
+import 'src/rules/duplicate_widget_key.dart';
+import 'src/rules/icon_button_without_tooltip.dart';
 import 'src/rules/import_boundaries.dart';
+import 'src/rules/index_widget_key.dart';
+import 'src/rules/missing_widget_key.dart';
 import 'src/rules/prefer_edge_insets_symmetric_or_only.dart';
 import 'src/rules/specify_row_column_axes.dart';
+import 'src/rules/widget_key_format.dart';
 
 /// Entry point loaded by the Dart analysis server.
 final plugin = CodestyleLintsPlugin();
@@ -46,9 +51,14 @@ class CodestyleLintsPlugin extends Plugin {
     registry.registerWarningRule(AvoidSilentCatch());
     registry.registerWarningRule(AvoidUncheckedRouteExtra());
     registry.registerWarningRule(ConstFromEnvironment());
+    registry.registerWarningRule(DuplicateWidgetKey());
+    registry.registerWarningRule(IconButtonWithoutTooltip());
     registry.registerWarningRule(ImportBoundaries());
+    registry.registerWarningRule(IndexWidgetKey());
+    registry.registerWarningRule(MissingWidgetKey());
     registry.registerWarningRule(PreferEdgeInsetsSymmetricOrOnly());
     registry.registerWarningRule(SpecifyRowColumnAxes());
+    registry.registerWarningRule(WidgetKeyFormat());
     registry.registerFixForRule(ConstFromEnvironment.code, AddConstFromEnvironment.new);
     registry.registerFixForRule(AvoidParentRelativeImport.code, UsePackageImport.new);
     registry.registerFixForRule(PreferEdgeInsetsSymmetricOrOnly.code, UseEdgeInsetsShorthand.new);

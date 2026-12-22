@@ -197,6 +197,28 @@ codestyle_lints:
       expect(disabledRules(source), {'x'});
     });
   });
+
+  group('uiHandleWidgets', () {
+    test('reads the widgets of the ui_handles section next to the enable list', () {
+      const source = '''
+codestyle_lints:
+  enable: [missing_widget_key]
+  ui_handles:
+    widgets: [AppButton, AppIconButton]
+''';
+      expect(uiHandleWidgets(source), {'AppButton', 'AppIconButton'});
+      expect(enabledRules(source), {'missing_widget_key'});
+    });
+
+    test('a missing section, broken yaml and widgets that are not a list of strings yield no names', () {
+      expect(uiHandleWidgets(null), isEmpty);
+      expect(uiHandleWidgets('codestyle_lints:\n  enable: [missing_widget_key]\n'), isEmpty);
+      expect(uiHandleWidgets('codestyle_lints: [unclosed'), isEmpty);
+      expect(uiHandleWidgets('codestyle_lints:\n  ui_handles: [AppButton]\n'), isEmpty);
+      expect(uiHandleWidgets('codestyle_lints:\n  ui_handles:\n    widgets: AppButton\n'), isEmpty);
+      expect(uiHandleWidgets('codestyle_lints:\n  ui_handles:\n    widgets: [AppButton, 1]\n'), isEmpty);
+    });
+  });
 }
 
 void _expectDefaults(RouterBypassSettings settings) {
