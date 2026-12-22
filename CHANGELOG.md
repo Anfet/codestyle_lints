@@ -5,7 +5,7 @@
 ### Analyzer plugin
 
 - `avoid_raw_color` advice (info), off until the project lists it under the new `codestyle_lints: enable:` key: a static
-  member of `Colors` other than `transparent`, and a `Color`, `Color.fromARGB` or `Color.fromRGBO` of `dart:ui` with number
+  member of `Colors` (of Flutter or of `material_ui`) other than `transparent`, and a `Color`, `Color.fromARGB` or `Color.fromRGBO` of `dart:ui` with number
   literals only, are reported with the advice to take a color of the UI kit. `CupertinoColors`, a color computed from a
   value and generated code are not reported.
 - `avoid_router_bypass` accepts the calls in the body of a class annotated with `@codestyleRouter` (a bare identifier

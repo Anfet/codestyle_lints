@@ -23,6 +23,15 @@ class AvoidRawColorTest extends CodestyleRuleTest {
   @override
   void setUp() {
     rule = AvoidRawColor();
+    newPackage('material_ui').addFile('lib/material_ui.dart', r'''
+import 'dart:ui';
+
+export 'dart:ui' show Color;
+
+abstract final class Colors {
+  static const Color white = Color(0xFFFFFFFF);
+}
+''');
     super.setUp();
     _writeOptions('codestyle_lints:\n  enable: [avoid_raw_color]\n');
   }
@@ -89,6 +98,17 @@ import 'package:flutter/material.dart' as material;
 material.Color f() => material.Colors.grey;
 ''',
       ['material.Colors.grey'],
+    );
+  }
+
+  Future<void> test_colors_member_of_material_ui_is_reported() async {
+    await _assertReported(
+      '''
+import 'package:material_ui/material_ui.dart';
+
+Color f() => Colors.white;
+''',
+      ['Colors.white'],
     );
   }
 
