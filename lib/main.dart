@@ -3,6 +3,7 @@ import 'package:analysis_server_plugin/registry.dart';
 
 import 'src/fixes/add_const_from_environment.dart';
 import 'src/fixes/use_package_import.dart';
+import 'src/rules/avoid_asset_path_string.dart';
 import 'src/rules/avoid_context_kit_alias.dart';
 import 'src/rules/avoid_debug_print.dart';
 import 'src/rules/avoid_dto_in_interactor_api.dart';
@@ -32,6 +33,7 @@ class CodestyleLintsPlugin extends Plugin {
 
   @override
   void register(PluginRegistry registry) {
+    registry.registerWarningRule(AvoidAssetPathString());
     registry.registerWarningRule(AvoidContextKitAlias());
     registry.registerWarningRule(AvoidDebugPrint());
     registry.registerWarningRule(AvoidDtoInInteractorApi());

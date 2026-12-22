@@ -4,6 +4,10 @@
 
 ### Analyzer plugin
 
+- `avoid_asset_path_string` advice (info), off until the project lists it under `codestyle_lints: enable:`: a string under
+  `lib/` that starts with `assets/`, also an interpolated one, is reported with the advice to use the generated `Assets`
+  class (FlutterGen). A plain literal that names a folder (no `.` in its last segment) and generated code are not reported.
+- The advice rules treat a `.gen.dart` file as generated code, next to `.g.dart`, `.freezed.dart` and `GENERATED CODE`.
 - `avoid_raw_color` advice (info), off until the project lists it under the new `codestyle_lints: enable:` key: a static
   member of `Colors` (of Flutter or of `material_ui`) other than `transparent`, and a `Color`, `Color.fromARGB` or `Color.fromRGBO` of `dart:ui` with number
   literals only, are reported with the advice to take a color of the UI kit. `CupertinoColors`, a color computed from a

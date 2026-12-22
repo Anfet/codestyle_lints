@@ -36,7 +36,7 @@ codestyle_lints:
     - avoid_raw_color
 ```
 
-The key is read the same way as `disable` below. The advice rules are `avoid_raw_color`.
+The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string` and `avoid_raw_color`.
 
 ### Disabling a rule for a project
 
@@ -64,6 +64,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 
 | Rule | Reports | Quick fix |
 | --- | --- | --- |
+| `avoid_asset_path_string` | Advice, opt-in. A string literal under `lib/` whose value, or the text before the first interpolation, starts with `assets/`; a plain literal that names a folder is not reported. The diagnostic sits on the literal. | — |
 | `avoid_context_kit_alias` | A local variable whose initializer is `context.kit`, where `context` is a `BuildContext` and `kit` is a getter of an extension on `BuildContext`. The diagnostic sits on the variable name. | — |
 | `avoid_debug_print` | A call of Flutter's `debugPrint` (`package:flutter`, imported directly or through a prefix). The diagnostic sits on the name `debugPrint` in the call. | — |
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
@@ -439,7 +440,7 @@ Container(color: context.kit.textPrimary); // the replacement
 ```
 
 It does not report `Colors.transparent`, a color computed from a value (`Color(value)`, `Color(int.parse(hex))`),
-`CupertinoColors`, and generated code (`.g.dart`, `.freezed.dart`, or a `GENERATED CODE` header).
+`CupertinoColors`, and generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header).
 
 The message is `Don't use a raw color in UI code.`, the correction is
 `Try a color of the UI kit (context.kit); in a theme file, ignore the rule for the file.`
@@ -463,6 +464,45 @@ const brandColor = Color(0xFFFF6600);
 ```
 
 The name of the plugin is part of both comments: without `codestyle_lints/` they do not drop the diagnostic.
+
+### avoid_asset_path_string
+
+A project that generates the `Assets` class with FlutterGen names an asset by its accessor, so that a renamed or removed
+file breaks the build instead of the screen. With `enable: [avoid_asset_path_string]` the rule advises on a path written
+as a string in a file under `lib/`:
+
+```dart
+SvgIcon('assets/vector/close.svg'); // reported on the literal
+const logo = 'assets/images/logo.png'; // reported
+Image.asset('assets/icons/$name.png'); // reported: the string starts with assets/
+SvgIcon(Assets.vector.close); // the replacement
+```
+
+A project without FlutterGen does not enable the rule; the plugin does not detect FlutterGen by itself.
+
+**What is not reported.**
+
+- A plain literal that names a folder: its last segment has no `.`, such as `'assets/translations'`, the `path:` of
+  `EasyLocalization`, or a prefix (`'assets/mocks/'`). `Assets` has no accessor for a folder.
+- A string that does not start with `assets/`: `'https://x/assets/a.png'`, `'my_assets/x.png'`, `'$folder/a.png'`.
+- The URI of an `import`, `export` or `part`.
+- A file outside `lib/`, and generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header).
+
+An interpolated string is reported whatever follows the first interpolation, so a folder or a file without its extension
+built this way (`'assets/mocks/cases/$id'`, `'assets/images/flag_$code'`) is reported too.
+
+The message is `Don't reference an asset by a path string.`, the correction is
+`Try the generated Assets class (FlutterGen).`
+
+**Exceptions.** A path that has to stay a string, such as a file read with `rootBundle` by a computed name, keeps one line
+with the reason next to it; a whole file uses `ignore_for_file`. A generated file without one of the marks above is
+excluded the same way.
+
+```dart
+// The pdf package takes the font as bytes of this path.
+// ignore: codestyle_lints/avoid_asset_path_string
+const boldFont = 'assets/fonts/Mono-Bold.ttf';
+```
 
 ## Adding a rule
 

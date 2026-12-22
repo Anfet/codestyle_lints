@@ -771,3 +771,51 @@ jobs:
 
           cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
           rm lib/sample_raw_color.dart
+
+      - name: Check that the plugin advises on an asset path string only when the project enables the rule
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          # Advice alone must not fail dart analyze, so its exit code is checked.
+          analyze() {
+            local status=0
+            dart analyze >"$log" 2>&1 || status=$?
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if [ "$status" != 0 ]; then
+              fail "dart analyze failed with code $status on a consumer that has advice only."
+            fi
+          }
+
+          cat > lib/sample_asset_path.dart <<'EOF'
+          const sampleAssetPath = 'assets/vector/close.svg';
+          EOF
+
+          analyze
+          if grep -Fq ' - avoid_asset_path_string' "$log"; then
+            fail 'The plugin reported avoid_asset_path_string without the enable key.'
+          fi
+
+          cp analysis_options.yaml "$RUNNER_TEMP/analysis_options.backup.yaml"
+          sed -i 's/^codestyle_lints:$/codestyle_lints:\n  enable: [avoid_asset_path_string]/' analysis_options.yaml
+          analyze
+          if ! grep -Eq 'info - lib[/\\]sample_asset_path\.dart:[0-9]+:[0-9]+ - .* - avoid_asset_path_string$' "$log"; then
+            fail 'The codestyle_lints plugin did not report avoid_asset_path_string with the enable key.'
+          fi
+          if ! grep -Fq 'Try the generated Assets class (FlutterGen).' "$log"; then
+            fail 'The plugin did not suggest the generated Assets class.'
+          fi
+
+          cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
+          rm lib/sample_asset_path.dart
