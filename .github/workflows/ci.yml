@@ -482,6 +482,13 @@ jobs:
             fail 'The codestyleRouter class must not be reported, and the same call in a function must be reported once.'
           fi
 
+          # The probe leaves the app as it was for the next step: no diagnostics.
+          rm lib/sample_router_bypass.dart
+          analyze
+          if ! grep -Fq 'No issues found!' "$log"; then
+            fail 'The consumer app still has diagnostics after the router probe.'
+          fi
+
       - name: Check that the plugin reports an unchecked route extra and accepts the redirect check
         shell: bash
         run: |

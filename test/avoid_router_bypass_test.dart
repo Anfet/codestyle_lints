@@ -494,6 +494,69 @@ class AppRouterImpl {
     await _check(_file, body);
   }
 
+  Future<void> test_annotated_class_dialog_builder_is_not_reported_when_the_flag_is_false() async {
+    _writeOptions('codestyle_lints:\n  avoid_router_bypass:\n    allow_in_dialog_builder: false\n');
+    const body = '''
+const codestyleRouter = Object();
+
+@codestyleRouter
+class AppRouter {
+  void open(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        Navigator.of(dialogContext).pop();
+        return Widget();
+      },
+    );
+  }
+}
+
+void openTop(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (menuContext) {
+      Navigator.of(menuContext).pop();
+      return Widget();
+    },
+  );
+}
+''';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.of(menuContext).pop()', 'pop', null)]);
+  }
+
+  Future<void> test_annotated_class_field_initializer_is_not_reported_and_the_same_closure_in_a_top_level_variable_is() async {
+    _writeOptions(_section);
+    const body = '''
+const codestyleRouter = Object();
+
+@codestyleRouter
+class AppRouter {
+  final void Function(BuildContext) close = (context) => Navigator.of(context).pop();
+}
+
+final void Function(BuildContext) closeTop = (topContext) => Navigator.of(topContext).pop();
+''';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.of(topContext).pop()', 'pop', _hint)]);
+  }
+
+  Future<void> test_annotated_class_navigator_key_pop_is_not_reported_and_the_same_call_in_a_top_level_function_is() async {
+    _writeOptions(_section);
+    const body = '''
+const codestyleRouter = Object();
+
+@codestyleRouter
+class AppRouter {
+  final navigatorKey = GlobalKey<NavigatorState>();
+
+  void back() => navigatorKey.currentState!.pop();
+}
+
+void backTop(GlobalKey<NavigatorState> topNavigatorKey) => topNavigatorKey.currentState!.pop();
+''';
+    await _check(_file, body, [_Expect('Navigator', 'topNavigatorKey.currentState!.pop()', 'pop', _hint)]);
+  }
+
   Future<void> test_pop_in_annotated_class_is_not_reported_and_the_same_pop_in_its_subclass_is() async {
     _writeOptions(_section);
     const body = '''
