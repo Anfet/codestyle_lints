@@ -156,6 +156,30 @@ List<String>? _patterns(Object? value) {
   return null;
 }
 
+/// The folders of a package whose files `ignore_tests: true` leaves unchecked.
+const _testFolders = ['test/', 'integration_test/', 'test_driver/'];
+
+/// Whether the options text [source] sets `codestyle_lints: ignore_tests: true`. A missing key, broken YAML and a value that is
+/// not a `bool` leave the tests checked.
+bool ignoresTests(String? source) {
+  final section = _section(source);
+  return section is YamlMap && section['ignore_tests'] == true;
+}
+
+/// Whether the analyzed library is a test of its package and the project leaves tests unchecked.
+bool isIgnoredTest(RuleContext context) {
+  final root = context.package?.root.path;
+  if (root == null) {
+    return false;
+  }
+  final path = context.definingUnit.file.path.replaceAll('\\', '/');
+  final prefix = '${root.replaceAll('\\', '/')}/';
+  if (!path.startsWith(prefix) || !_testFolders.any(path.substring(prefix.length).startsWith)) {
+    return false;
+  }
+  return ignoresTests(_optionsSource(context));
+}
+
 /// Text of the `analysis_options.yaml` of the package root, or `null` when it is missing or unreadable.
 /// The file is read on every analysis run.
 String? _optionsSource(RuleContext context) {
@@ -172,10 +196,10 @@ String? _optionsSource(RuleContext context) {
 }
 
 /// Whether [rule] is switched off by the `analysis_options.yaml` of the package root.
-bool isRuleDisabled(RuleContext context, String rule) => disabledRules(_optionsSource(context)).contains(rule);
+bool isRuleDisabled(RuleContext context, String rule) => isIgnoredTest(context) || disabledRules(_optionsSource(context)).contains(rule);
 
 /// Whether [rule] is switched on by the `analysis_options.yaml` of the package root.
-bool isRuleEnabled(RuleContext context, String rule) => enabledRules(_optionsSource(context)).contains(rule);
+bool isRuleEnabled(RuleContext context, String rule) => !isIgnoredTest(context) && enabledRules(_optionsSource(context)).contains(rule);
 
 /// The `import_boundaries` map of the `analysis_options.yaml` of the package root.
 List<ImportBoundary> projectImportBoundaries(RuleContext context) => importBoundaries(_optionsSource(context));

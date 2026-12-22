@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `codestyle_lints: ignore_tests: true` leaves the files under `test/`, `integration_test/` and `test_driver/` unchecked by every rule of the plugin.
+
 ## 0.1.0
 
 ### Analyzer plugin
