@@ -27,7 +27,7 @@ class AvoidUnhandledUnawaitedTest extends CodestyleRuleTest {
   static const _header = '''
 import 'dart:async';
 
-// Future of dart:async has no onError or ignore: the extension stands in for the project's own.
+// The mock SDK of the test has no onError or ignore of dart:async: the extension stands in for them.
 extension on Future<void> {
   Future<void> onError(void Function(Object error, StackTrace stack) handler) => this;
 
@@ -63,6 +63,7 @@ void f() {
   unawaited(save().catchError((Object e) => warn(e)));
   unawaited(save().onError((e, s) => warn(e)));
   unawaited(save().then((_) => done(), onError: warn));
+  unawaited((save().catchError((Object e) => warn(e))));
 }
 ''');
   }

@@ -60,7 +60,8 @@ bool _isDartAsyncUnawaited(Element? element) =>
 
 /// Whether the future [future] passed to `unawaited` takes its error: a call of `catchError` or `onError`, or of `then` with
 /// an `onError:` argument.
-bool _handlesError(Argument future) {
+bool _handlesError(Argument argument) {
+  final future = argument is Expression ? argument.unParenthesized : argument;
   if (future is! MethodInvocation) {
     return false;
   }
