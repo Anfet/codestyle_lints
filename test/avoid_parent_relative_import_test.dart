@@ -130,6 +130,15 @@ class AvoidParentRelativeImportTest extends CodestyleRuleTest {
     );
   }
 
+  Future<void> test_target_outside_lib_gets_no_fix() async {
+    const code = "import '../helpers/h.dart';\n// ignore_for_file: unused_import, uri_does_not_exist\n";
+    await assertNoFix(
+      code,
+      lint(code.indexOf("'../"), "'../helpers/h.dart'".length, correctionContains: _withoutPackage),
+      (context) => UsePackageImport(context: context),
+    );
+  }
+
   Future<void> test_disabled_rule_is_not_reported() async {
     newFile(analysisOptionsPath, '''
 codestyle_lints:
