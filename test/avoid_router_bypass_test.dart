@@ -363,6 +363,24 @@ void other(BuildContext context) {
     ]);
   }
 
+  Future<void> test_a_project_function_named_show_dialog_is_not_a_dialog_builder() async {
+    _writeOptions(_dialogSection);
+    const body = '''
+Future<T?> showDialog<T>({required BuildContext context, required Widget Function(BuildContext context) builder}) => Future.value();
+
+void project(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      Navigator.pop(dialogContext);
+      return Widget();
+    },
+  );
+}
+''';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.pop(dialogContext)', 'pop', 'Use router.pop().')]);
+  }
+
   Future<void> test_a_file_under_allow_is_not_checked() async {
     _writeOptions(_section);
     const body = 'void pop(BuildContext context) => Navigator.of(context).pop();\n';
