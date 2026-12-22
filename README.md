@@ -36,7 +36,7 @@ codestyle_lints:
     - avoid_raw_color
 ```
 
-The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string`, `avoid_raw_color`,
+The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string`, `avoid_raw_color`, `avoid_unhandled_unawaited`,
 `member_order`, `prefer_edge_insets_symmetric_or_only` and the UI handle rules `missing_widget_key`, `widget_key_format`, `index_widget_key`
 and `icon_button_without_tooltip` (see "UI handles").
 
@@ -76,6 +76,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`, or `Navigate through the project router.` without one. The rule works without the `avoid_router_bypass` section. | — |
 | `avoid_silent_catch` | A `catch` clause whose exception parameter is named only with underscores (`_`, `__`), with a block that has no statement and no comment inside its braces. The diagnostic sits on the `catch` keyword. An empty `catch (e) {}` is left to `empty_catches` of `flutter_lints`. | — |
 | `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
+| `avoid_unhandled_unawaited` | Advice, opt-in. A call of `unawaited` of `dart:async` whose argument does not handle the error: a future that is not a call of `catchError`, `onError` or `then` with `onError:`. The diagnostic sits on the name `unawaited`. | — |
 | `const_from_environment` | A call of `String.fromEnvironment`, `int.fromEnvironment`, `bool.fromEnvironment` or `bool.hasEnvironment` (`dart:core`) that is not `const` and not in a constant context. The diagnostic sits on the constructor name. The quick fix adds `const` before the call when its arguments are constants. | Adds `const` |
 | `icon_button_without_tooltip` | Advice, opt-in. A creation of `IconButton` (`package:flutter` or `package:material_ui`, any constructor) without `tooltip:`. The diagnostic sits on the class name. | — |
 | `index_widget_key` | Advice, opt-in. A `Key`, `ValueKey` or `ObjectKey` whose value uses the `index` of an item builder of `ListView`, `GridView`, `PageView` or `SliverChildBuilderDelegate`. The diagnostic sits on the key creation. | — |
@@ -85,6 +86,10 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
 | `widget_key_format` | Advice, opt-in. The string literal of a `Key` or `ValueKey` that is not `snake_case` of two or more words, or whose text before the first interpolation is not `snake_case` ending with `_`. The diagnostic sits on the literal. | — |
+
+`avoid_unhandled_unawaited` has no quick fix: `ignore()` drops the error without a trace, and an error that reaches the crash
+reporting would vanish. The project decides by hand between `ignore()` and a `catchError` with a log. A `whenComplete` does not
+handle the error, so its call is reported; an `unawaited` of a handled future is left alone.
 
 `avoid_context_kit_alias` does not report a member read through `kit` (`context.kit.textSecondary`), a `kit` getter of
 another type (`controller.kit`), a class field, or an access that is not stored in a local variable.

@@ -14,6 +14,7 @@ import 'src/rules/avoid_raw_color.dart';
 import 'src/rules/avoid_router_bypass.dart';
 import 'src/rules/avoid_silent_catch.dart';
 import 'src/rules/avoid_unchecked_route_extra.dart';
+import 'src/rules/avoid_unhandled_unawaited.dart';
 import 'src/rules/const_from_environment.dart';
 import 'src/rules/icon_button_without_tooltip.dart';
 import 'src/rules/import_boundaries.dart';
@@ -50,6 +51,7 @@ class CodestyleLintsPlugin extends Plugin {
     registry.registerWarningRule(AvoidRouterBypass());
     registry.registerWarningRule(AvoidSilentCatch());
     registry.registerWarningRule(AvoidUncheckedRouteExtra());
+    registry.registerWarningRule(AvoidUnhandledUnawaited());
     registry.registerWarningRule(ConstFromEnvironment());
     registry.registerWarningRule(IconButtonWithoutTooltip());
     registry.registerWarningRule(ImportBoundaries());

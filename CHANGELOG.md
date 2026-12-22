@@ -4,6 +4,11 @@
 
 ### Analyzer plugin
 
+- `avoid_unhandled_unawaited` advice (info), off until the project lists it under `codestyle_lints: enable:`: a call of
+  `unawaited` of `dart:async` (found by its element, also through a prefix or a re-export) whose future does not handle
+  the error by `catchError`, `onError` or `then` with `onError:` is reported on the name `unawaited` with the advice to
+  decide what happens to the error. `whenComplete` does not handle it. There is no quick fix, as `ignore()` would drop
+  the error silently.
 - `member_order` advice (info), off until the project lists it under `codestyle_lints: enable:`: the members of a widget
   (`StatelessWidget`, `StatefulWidget`, `State`) or a Bloc or Cubit (`BlocBase` of `package:bloc`) get a rank by the code
   style order, and the first member that stands below a higher rank is reported once per class with the expected order.
