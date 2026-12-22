@@ -95,6 +95,48 @@ String load() => const String.fromEnvironment(apiKey);
     );
   }
 
+  Future<void> test_constant_expression_argument_reports_and_adds_const() async {
+    const code = '''
+int load() => int.fromEnvironment('N', defaultValue: -1);
+''';
+    await assertFix(
+      code,
+      lint(code.indexOf('fromEnvironment'), 'fromEnvironment'.length),
+      (context) => AddConstFromEnvironment(context: context),
+      '''
+int load() => const int.fromEnvironment('N', defaultValue: -1);
+''',
+    );
+  }
+
+  Future<void> test_new_keyword_is_replaced_with_const() async {
+    const code = '''
+String load() => new String.fromEnvironment('A');
+''';
+    await assertFix(
+      code,
+      lint(code.indexOf('fromEnvironment'), 'fromEnvironment'.length),
+      (context) => AddConstFromEnvironment(context: context),
+      '''
+String load() => const String.fromEnvironment('A');
+''',
+    );
+  }
+
+  Future<void> test_dot_shorthand_reports_and_adds_const() async {
+    const code = '''
+String load() => .fromEnvironment('A');
+''';
+    await assertFix(
+      code,
+      lint(code.indexOf('fromEnvironment'), 'fromEnvironment'.length, messageContainsAll: ["'String.fromEnvironment'"]),
+      (context) => AddConstFromEnvironment(context: context),
+      '''
+String load() => const .fromEnvironment('A');
+''',
+    );
+  }
+
   Future<void> test_non_constant_argument_reports_without_fix() async {
     const code = '''
 String load(String name) => String.fromEnvironment(name);

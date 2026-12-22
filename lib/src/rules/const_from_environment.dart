@@ -13,8 +13,8 @@ import '../settings.dart';
 /// is not guaranteed to read the define at compile time.
 ///
 /// The rule reports a call of one of these constructors of `dart:core` that is not `const` and not in a constant
-/// context, on the constructor name, and names the constructor in the message. A call whose arguments are literals
-/// or `const` variables gets the correction that puts `const` before the call; a call with an argument that is not
+/// context, on the constructor name, and names the constructor in the message. A call whose arguments are all
+/// constants gets the correction that puts `const` before the call; a call with an argument that is not
 /// a constant keeps the warning without a correction. `const` calls, a call in a `const` variable or field, in a
 /// `const` collection, as an argument of a `const` constructor, as a default value or in an annotation are not
 /// reported.
@@ -39,7 +39,7 @@ class ConstFromEnvironment extends AnalysisRule {
     }
     final visitor = _Visitor(this);
     registry.addInstanceCreationExpression(this, visitor);
-    registry.addMethodInvocation(this, visitor);
+    registry.addDotShorthandConstructorInvocation(this, visitor);
   }
 }
 
@@ -57,8 +57,11 @@ class _Visitor extends SimpleAstVisitor<void> {
   }
 
   @override
-  void visitMethodInvocation(MethodInvocation node) {
-    _check(node, node.methodName.element, node.methodName);
+  void visitDotShorthandConstructorInvocation(DotShorthandConstructorInvocation node) {
+    if (node.isConst) {
+      return;
+    }
+    _check(node, node.constructorName.element, node.constructorName);
   }
 
   void _check(Expression call, Element? constructor, SimpleIdentifier? name) {
