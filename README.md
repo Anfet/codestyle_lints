@@ -212,7 +212,8 @@ The rule works as soon as the plugin is enabled, like `avoid_context_kit_alias`.
 project accepts, but it names the bypass itself: `Navigator`, a global navigator key (`navigatorKey.currentState!.pop()`,
 `navigatorKey.currentContext!.go('/x')`) and go_router. Without a section every bypass is reported with the correction
 `Navigate through the project router.`, nothing is allowed, and the project's own router file is reported too; the project
-closes it with an `allow` line or with `disable`. The `avoid_router_bypass` section of the root `analysis_options.yaml`
+closes it with an `allow` line, with `disable`, or with the `@codestyleRouter` annotation on its router class (see
+the exceptions below). The `avoid_router_bypass` section of the root `analysis_options.yaml`
 is optional: it adds the `hint` (the call that replaces the bypass) and the exceptions.
 
 ```yaml
@@ -256,6 +257,12 @@ a screen shown through a route is reported once, on the `Navigator.push` call.
   `showDialog`, `showAdaptiveDialog`, `showCupertinoDialog`, `showCupertinoModalPopup` or `showModalBottomSheet`, or in the
   `pageBuilder` argument of `showGeneralDialog` (all from `package:flutter`). The same call in the `build` method of the
   dialog widget is reported: the builder is where a project wires the callbacks of the dialog.
+- A class annotated with `@codestyleRouter` (a bare identifier without arguments, or with an import prefix such as
+  `@fc.codestyleRouter`) accepts every call in its body at any depth: methods, constructors, field initializers and
+  closures. The constant comes from `flutter_commons`; a project without it declares `const codestyleRouter = Object();`
+  itself, and the plugin reads the name only. The annotation is not inherited: a subclass without it is checked, and a
+  `mixin`, an `extension`, an `enum` or a top-level function is not closed by it, so their calls stay reported unless
+  they are in an `allow` file. Another annotation (`@CodestyleRouter()`) does not count.
 
 Limits:
 

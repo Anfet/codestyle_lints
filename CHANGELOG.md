@@ -4,6 +4,9 @@
 
 ### Analyzer plugin
 
+- `avoid_router_bypass` accepts the calls in the body of a class annotated with `@codestyleRouter` (a bare identifier
+  without arguments, also with an import prefix); the annotation is read by name, is not inherited by subclasses, and
+  does not close `mixin`, `extension`, `enum` or top-level functions. Without the annotation the rule works as before.
 - `avoid_silent_catch` warning for a `catch` clause whose exception parameter is named only with underscores (`_`, `__`) and
   whose block has no statement and no comment inside the braces; the diagnostic sits on the `catch` keyword and suggests
   logging the error or explaining it inside the block. A named parameter (`catch (e) {}`) is left to `empty_catches`, and a

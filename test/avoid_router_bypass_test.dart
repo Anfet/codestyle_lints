@@ -453,6 +453,123 @@ BuildContext? keyContext() => key.currentContext;
     await _check(_file, body);
   }
 
+  Future<void> test_annotated_class_calls_are_not_reported() async {
+    _writeOptions('');
+    const body = '''
+const codestyleRouter = Object();
+
+@codestyleRouter
+class AppRouter {
+  AppRouter(this.context) {
+    Navigator.of(context).pop();
+  }
+
+  final BuildContext context;
+
+  void close(BuildContext context) => Navigator.of(context).pop();
+
+  void open(BuildContext context) => context.go('/x');
+
+  void read(BuildContext context) => GoRouter.of(context).go('/x');
+
+  void later(BuildContext context) {
+    void inner() => Navigator.pop(context, true);
+    inner();
+  }
+}
+''';
+    await _check(_file, body);
+  }
+
+  Future<void> test_annotated_class_with_the_prefixed_annotation_is_not_reported() async {
+    _writeOptions('');
+    const body = '''
+import 'package:flutter_commons/flutter_commons.dart' as fc;
+
+@fc.codestyleRouter
+class AppRouterImpl {
+  void close(BuildContext context) => Navigator.of(context).pop();
+}
+''';
+    await _check(_file, body);
+  }
+
+  Future<void> test_pop_in_annotated_class_is_not_reported_and_the_same_pop_in_its_subclass_is() async {
+    _writeOptions(_section);
+    const body = '''
+const codestyleRouter = Object();
+
+@codestyleRouter
+class AppRouter {
+  void close(BuildContext context) => Navigator.of(context).pop(true);
+}
+
+class AppRouterImpl extends AppRouter {
+  void back(BuildContext context) => Navigator.of(context).pop(false);
+}
+''';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.of(context).pop(false)', 'pop', _hint)]);
+  }
+
+  Future<void> test_pop_in_annotated_class_is_not_reported_and_the_same_pop_in_a_top_level_function_is() async {
+    _writeOptions(_section);
+    const body = '''
+const codestyleRouter = Object();
+
+@codestyleRouter
+class AppRouter {
+  void close(BuildContext context) => Navigator.of(context).pop();
+}
+
+void closeTop(BuildContext context) => Navigator.of(context).maybePop();
+''';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.of(context).maybePop()', 'maybePop', _hint)]);
+  }
+
+  Future<void> test_pop_in_an_extension_of_the_same_file_is_reported() async {
+    _writeOptions(_section);
+    const body = '''
+const codestyleRouter = Object();
+
+@codestyleRouter
+class AppRouter {
+  void close(BuildContext context) => Navigator.of(context).pop();
+}
+
+extension RouterX on BuildContext {
+  void closeHere() => Navigator.of(this).pop();
+}
+''';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.of(this).pop()', 'pop', _hint)]);
+  }
+
+  Future<void> test_other_annotations_do_not_exempt_the_class() async {
+    _writeOptions(_section);
+    const body = '''
+class CodestyleRouter {
+  const CodestyleRouter();
+}
+
+class Keep {
+  const Keep();
+}
+
+@CodestyleRouter()
+class AppRouter {
+  void close(BuildContext context) => Navigator.of(context).pop();
+}
+
+@Keep()
+class Screen {
+  void close(BuildContext context) => Navigator.of(context).maybePop();
+}
+''';
+    await _check(_file, body, [
+      _Expect('Navigator', 'Navigator.of(context).pop()', 'pop', _hint),
+      _Expect('Navigator', 'Navigator.of(context).maybePop()', 'maybePop', _hint),
+    ]);
+  }
+
   Future<void> test_disable_switches_the_rule_off_without_the_section() async {
     _writeOptions('codestyle_lints:\n  disable: [avoid_router_bypass]\n');
     const body = 'void pop(BuildContext context) => Navigator.of(context).pop();\n';

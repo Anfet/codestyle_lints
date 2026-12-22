@@ -23,6 +23,7 @@ import '../settings.dart';
 /// method of the go_router extension on `BuildContext`, on the method name. Reading the state (`Navigator.of`,
 /// `canPop`, `GoRouter.of(context).state`, `GoRouter.maybeOf`) is not navigation. A call inside the `builder` of a
 /// modal-window function (`showDialog`, `showModalBottomSheet`...) is skipped when `allow_in_dialog_builder` is `true`.
+/// A call in the body of a class annotated with `@codestyleRouter` (a bare identifier without arguments) is not reported.
 class AvoidRouterBypass extends AnalysisRule {
   static const LintCode code = LintCode(
     'avoid_router_bypass',
@@ -127,6 +128,9 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (settings.allowInDialogBuilder && _isInModalBuilder(node)) {
       return;
     }
+    if (_isInRouterClass(node)) {
+      return;
+    }
     rule.reportAtNode(node.methodName, arguments: ['$owner.${method.name}', settings.hint ?? _defaultHint]);
   }
 }
@@ -175,6 +179,24 @@ bool _isInModalBuilder(AstNode call) {
     }
   }
   return false;
+}
+
+/// Whether [call] sits, at any depth, in the body of a class annotated with `@codestyleRouter`. Only the lexically
+/// enclosing class counts: the annotation is not inherited, and the annotation of a file is not looked at.
+bool _isInRouterClass(AstNode call) {
+  final declaration = call.thisOrAncestorOfType<ClassDeclaration>();
+  return declaration != null && declaration.metadata.any(_isRouterAnnotation);
+}
+
+/// `@codestyleRouter` or `@prefix.codestyleRouter` without arguments. The name is read, not the library it comes from:
+/// a project without `flutter_commons` declares the constant itself.
+bool _isRouterAnnotation(Annotation annotation) {
+  if (annotation.arguments != null) {
+    return false;
+  }
+  final name = annotation.name;
+  final identifier = name is PrefixedIdentifier ? name.identifier : name;
+  return identifier.name == 'codestyleRouter';
 }
 
 bool _isFromPackage(Element element, String package) {

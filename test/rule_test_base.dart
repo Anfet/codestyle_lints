@@ -180,6 +180,8 @@ abstract class BlocEvent {}
 abstract class BlocState {}
 
 class OnInit implements BlocEvent {}
+
+const codestyleRouter = Object();
 ''');
     newPackage('log_stub').addFile('lib/log.dart', r'''
 void debugPrint(String message) {}

@@ -462,6 +462,26 @@ jobs:
             fail 'The corrected router sample still has diagnostics.'
           fi
 
+          # A class annotated with codestyleRouter (constant declared in the sample) is not reported; the same call in a function is.
+          cat > lib/sample_router_bypass.dart <<'EOF'
+          import 'package:flutter/widgets.dart';
+
+          const codestyleRouter = Object();
+
+          @codestyleRouter
+          class SampleRouterImpl {
+            void close(BuildContext context) => Navigator.of(context).pop();
+          }
+
+          void sampleRouterBypass(BuildContext context) {
+            Navigator.of(context).pop();
+          }
+          EOF
+          analyze
+          if [ "$(grep -c 'avoid_router_bypass$' "$log")" != "1" ] || ! grep -Eq 'warning - lib[/\\]sample_router_bypass\.dart:11:[0-9]+ - .* - avoid_router_bypass$' "$log"; then
+            fail 'The codestyleRouter class must not be reported, and the same call in a function must be reported once.'
+          fi
+
       - name: Check that the plugin reports an unchecked route extra and accepts the redirect check
         shell: bash
         run: |
