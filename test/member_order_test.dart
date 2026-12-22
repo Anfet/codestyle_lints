@@ -21,7 +21,7 @@ class PlansScreen extends StatefulWidget {
 ''';
 
 const _widgetOrder =
-    'Try ordering members: constructor and input fields, build, _buildXxx, lifecycle, handlers, other methods, '
+    'Try ordering members: constructor and input fields, build, buildXxx, lifecycle, handlers, other methods, '
     'State fields, getters and static members.';
 
 const _blocOrder =
@@ -30,6 +30,11 @@ const _blocOrder =
 
 /// A `State` of `PlansScreen` named [name] with the [members].
 String _state(String members, {String name = '_PlansScreenState'}) => 'class $name extends State<PlansScreen> {\n$members}\n';
+
+/// A `BlocWidgetState` of `PlansScreen` with the [members]; the base class stands in for the one of `flutter_commons`.
+String _blocWidgetState(String members) =>
+    'abstract class BlocWidgetState<T> extends State<T> {}\n\n'
+    'class _PlansScreenState extends BlocWidgetState<PlansScreen> {\n$members}\n';
 
 /// A Bloc whose constructor registers the [handlers] with `on<PlansEvent>(...)`, followed by the [members].
 String _bloc(String members, {List<String> handlers = const []}) {
@@ -135,6 +140,78 @@ class MemberOrderTest extends CodestyleRuleTest {
 
   void initState() {}
 '''),
+  );
+
+  Future<void> test_bloc_widget_state_build_content_after_on_create_bloc_is_reported() => _assertAdvice(
+    _blocWidgetState('''
+  Object onCreateBloc() => Object();
+
+  Widget buildContent(BuildContext context) => Widget();
+'''),
+    'buildContent',
+    "'buildContent' (build) should come before lifecycle methods.",
+  );
+
+  Future<void> test_bloc_widget_state_in_style_order_is_not_reported() => _assertClean(
+    _blocWidgetState('''
+  Widget buildContent(BuildContext context) => Widget();
+
+  Object onCreateBloc() => Object();
+
+  void onReactions() {}
+
+  final controller = Object();
+'''),
+  );
+
+  Future<void> test_bloc_widget_state_on_create_bloc_after_on_reactions_is_reported() => _assertAdvice(
+    _blocWidgetState('''
+  Widget buildContent(BuildContext context) => Widget();
+
+  void onReactions() {}
+
+  Object onCreateBloc() => Object();
+'''),
+    'onCreateBloc',
+    "'onCreateBloc' (lifecycle) should come before handlers.",
+  );
+
+  Future<void> test_public_build_method_before_lifecycle_is_not_reported() => _assertClean(
+    _state('''
+  Widget build(BuildContext context) => buildCityField();
+
+  Widget buildCityField() => Widget();
+
+  void dispose() {}
+
+  final controller = Object();
+'''),
+  );
+
+  Future<void> test_public_build_method_and_its_handler_stay_together() => _assertClean(
+    _state('''
+  Widget build(BuildContext context) => buildList();
+
+  Widget buildList() => Widget();
+
+  void _onItemTap() {}
+
+  Widget _buildFooter() => Widget();
+
+  void initState() {}
+'''),
+  );
+
+  Future<void> test_public_build_method_after_lifecycle_is_reported() => _assertAdvice(
+    _state('''
+  Widget build(BuildContext context) => Widget();
+
+  void dispose() {}
+
+  Widget buildCityField() => Widget();
+'''),
+    'buildCityField',
+    "'buildCityField' (buildXxx method) should come before lifecycle methods.",
   );
 
   Future<void> test_stateless_widget_in_style_order_is_not_reported() => _assertClean('''
@@ -257,7 +334,7 @@ class PlansList extends StatefulWidget {
 }
 ''',
     [
-      ('buildContent', "'buildContent' (build) should come before _buildXxx methods."),
+      ('buildContent', "'buildContent' (build) should come before buildXxx methods."),
       ('createState', "'createState' (build) should come before handlers."),
     ],
   );
@@ -269,11 +346,21 @@ class PlansList extends StatefulWidget {
   Widget _buildHeader() => Widget();
 '''),
     '_buildHeader',
-    "'_buildHeader' (_buildXxx method) should come before lifecycle methods.",
+    "'_buildHeader' (buildXxx method) should come before lifecycle methods.",
   );
 
   Future<void> test_widget_rank_4_lifecycle_after_handler_is_reported() {
-    const names = ['initState', 'didChangeDependencies', 'didUpdateWidget', 'activate', 'deactivate', 'dispose', 'reassemble'];
+    const names = [
+      'initState',
+      'didChangeDependencies',
+      'didUpdateWidget',
+      'activate',
+      'deactivate',
+      'dispose',
+      'reassemble',
+      'onCreateBloc',
+      'onProvideBloc',
+    ];
     return _assertAdvices(
       [for (final (index, name) in names.indexed) _state('  void _onTap() {}\n\n  void $name() {}\n', name: '_State$index')].join('\n'),
       [for (final name in names) ('$name()', "'$name' (lifecycle) should come before handlers.")],
@@ -300,7 +387,7 @@ class PlansList extends StatefulWidget {
   Widget _buildFooter() => Widget();
 '''),
     '_buildFooter',
-    "'_buildFooter' (_buildXxx method) should come before handlers.",
+    "'_buildFooter' (buildXxx method) should come before handlers.",
   );
 
   Future<void> test_widget_rank_6_other_method_after_state_member_is_reported() {

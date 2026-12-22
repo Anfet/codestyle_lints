@@ -551,9 +551,9 @@ of a higher rank:
 | --- | --- | --- |
 | 1 | constructors; `final` instance fields of the widget class (its input) | constructors |
 | 2 | `build`, `buildContent`, `createState` | `onInit`, `onClose` |
-| 3 | `_buildXxx` | event handlers: a method passed to `on<X>(...)` in a constructor |
-| 4 | lifecycle: `initState`, `didChangeDependencies`, `didUpdateWidget`, `activate`, `deactivate`, `dispose`, `reassemble` | — |
-| 5 | handlers: methods named `_on…` or `on…` | — |
+| 3 | composition methods `buildXxx`, private `_buildXxx` or public `buildXxx` (not `build`, `buildContent`) | event handlers: a method passed to `on<X>(...)` in a constructor |
+| 4 | lifecycle: `initState`, `didChangeDependencies`, `didUpdateWidget`, `activate`, `deactivate`, `dispose`, `reassemble`; the `BlocWidgetState` hooks that give the widget its Bloc, `onCreateBloc` and `onProvideBloc` | — |
+| 5 | handlers: methods named `_on…` or `on…`, `onReactions` included | — |
 | 6 | other methods | other methods, `close` included |
 | 7 | fields of a `State`, getters, setters, `static` members and constants | fields, getters, setters, `static` members |
 
@@ -568,18 +568,23 @@ class _PlansScreenState extends State<PlansScreen> {
 
 The message is `'<member>' (<category>) should come before <category of the member above>.`, for example
 `'build' (build) should come before fields.`; the correction gives the whole order for the kind of class:
-`Try ordering members: constructor and input fields, build, _buildXxx, lifecycle, handlers, other methods, State fields, getters and static members.`
+`Try ordering members: constructor and input fields, build, buildXxx, lifecycle, handlers, other methods, State fields, getters and static members.`
 for a widget and
 `Try ordering members: constructor, onInit and onClose, on<Event> handlers, other methods, fields, getters and static members.`
 for a Bloc.
 
-**A `_buildXxx` method and its handler may stay together.** A handler (rank 5) right after a `_buildXxx` method counts as
+A `buildXxx` method is a composition method with or without the underscore: the name is `build` followed by a capital
+letter, a digit or `_`. Whether it should be private is not a matter of order and is not checked. `onCreateBloc` and
+`onProvideBloc` set up the Bloc of the widget for its lifetime, so they rank as lifecycle and come after `build`;
+`onReactions` answers the Bloc and ranks as a handler.
+
+**A `buildXxx` method and its handler may stay together.** A handler (rank 5) right after a `buildXxx` method counts as
 rank 3, so `build`, `_buildList`, `_onItemTap`, `_buildFooter`, `initState` is not reported. Only the one handler right
 after the method joins it.
 
 **Not checked:**
 
-- the order of the `_buildXxx` methods among themselves, such as their order of appearance in `build`: that needs a match
+- the order of the `buildXxx` methods among themselves, such as their order of appearance in `build`: that needs a match
   of the calls and gives noise;
 - that `onInit` is the first of the Bloc handlers: `bloc_on_init_not_first` of `flutter_commons_lints` checks it, here
   `onInit` and `onClose` share rank 2;

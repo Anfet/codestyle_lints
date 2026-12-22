@@ -14,8 +14,8 @@ import '../settings.dart';
 /// its fields last.
 ///
 /// Each member gets a rank by its kind and name (see `_widgetCategory` and `_blocCategory`). The first member whose rank is
-/// lower than the highest rank above it is reported, once per class. A handler right after a `_buildXxx` method counts as
-/// that method: the two may stay together. The order of the `_buildXxx` methods among themselves is not checked.
+/// lower than the highest rank above it is reported, once per class. A handler right after a `buildXxx` method counts as
+/// that method: the two may stay together. The order of the `buildXxx` methods among themselves is not checked.
 ///
 /// A widget is a class with `StatelessWidget`, `StatefulWidget` or `State` of `package:flutter` among its supertypes, a
 /// Bloc one with `BlocBase` of `package:bloc`. Other classes and generated code are not reported.
@@ -49,7 +49,7 @@ class MemberOrder extends AnalysisRule {
 
 /// The member order of a widget or a `State`, as the correction names it.
 const _widgetOrder =
-    'constructor and input fields, build, _buildXxx, lifecycle, handlers, other methods, '
+    'constructor and input fields, build, buildXxx, lifecycle, handlers, other methods, '
     'State fields, getters and static members';
 
 /// The member order of a Bloc or a Cubit, as the correction names it.
@@ -67,7 +67,7 @@ class _Category {
 const _constructor = _Category(1, 'constructor', 'the constructor');
 const _inputField = _Category(1, 'input field', 'input fields');
 const _build = _Category(2, 'build', 'build');
-const _buildHelper = _Category(3, '_buildXxx method', '_buildXxx methods');
+const _buildHelper = _Category(3, 'buildXxx method', 'buildXxx methods');
 const _lifecycle = _Category(4, 'lifecycle', 'lifecycle methods');
 const _handler = _Category(5, 'handler', 'handlers');
 const _blocLifecycle = _Category(2, 'onInit or onClose', 'onInit and onClose');
@@ -78,12 +78,24 @@ const _getter = _Category(7, 'getter', 'getters');
 const _setter = _Category(7, 'setter', 'setters');
 const _static = _Category(7, 'static member', 'static members');
 
-/// The rank of a handler that directly follows a `_buildXxx` method: the pair stays together.
+/// The rank of a handler that directly follows a `buildXxx` method: the pair stays together.
 const _pairedHandlerRank = 3;
 
-const _lifecycleMethods = {'initState', 'didChangeDependencies', 'didUpdateWidget', 'activate', 'deactivate', 'dispose', 'reassemble'};
+/// The lifecycle of a widget, with the hooks of `BlocWidgetState` that give the widget its Bloc.
+const _lifecycleMethods = {
+  'initState',
+  'didChangeDependencies',
+  'didUpdateWidget',
+  'activate',
+  'deactivate',
+  'dispose',
+  'reassemble',
+  'onCreateBloc',
+  'onProvideBloc',
+};
 
-final _buildHelperName = RegExp(r'^_build[A-Z0-9_]');
+/// A composition method, private or public; `build` and `buildContent` are matched before it.
+final _buildHelperName = RegExp(r'^_?build[A-Z0-9_]');
 final _handlerName = RegExp(r'^_?on[A-Z]');
 
 enum _ClassKind { widget, state, bloc }
