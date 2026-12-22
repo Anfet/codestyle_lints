@@ -12,7 +12,7 @@
   `index` of an item builder of `ListView`, `GridView`, `PageView` or `SliverChildBuilderDelegate`,
   `icon_button_without_tooltip` for an `IconButton` without `tooltip:` (the `child` of a `Tooltip`, or of a `Semantics` with
   a `label`, is labeled by its parent and not reported). A repeated key is not checked. The new `codestyle_lints: ui_handles: widgets:` section lists the project's UI
-  kit controls for `missing_widget_key`; the controls inside a listed class are not reported. Generated code is not reported.
+  kit controls for `missing_widget_key`; the controls inside a listed class or its `State` are not reported. Generated code is not reported.
 - `avoid_asset_path_string` advice (info), off until the project lists it under `codestyle_lints: enable:`: a string under
   `lib/` that starts with `assets/`, also an interpolated one, is reported with the advice to use the generated `Assets`
   class (FlutterGen). A plain literal that names a folder (no `.` in its last segment) and generated code are not reported.

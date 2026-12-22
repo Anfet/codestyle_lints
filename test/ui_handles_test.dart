@@ -226,6 +226,17 @@ class AppButton extends StatelessWidget {
 ''');
   }
 
+  Future<void> test_control_inside_the_state_of_a_listed_project_widget_is_not_reported() async {
+    writeSettings('  ui_handles:\n    widgets: [AppButton]\n');
+    await assertNotReported('''
+class AppButton extends Widget {}
+
+class _AppButtonState extends State<AppButton> {
+  Widget build(BuildContext context) => ElevatedButton(onPressed: buy, child: Text('Buy'));
+}
+''');
+  }
+
   Future<void> test_control_inside_an_unlisted_class_is_reported() async {
     await assertReported(
       '''

@@ -572,7 +572,7 @@ IconButton(icon: const Icon(Icons.close), onPressed: _close); // icon_button_wit
 `IconButton`, `FloatingActionButton`, `TextField`, `TextFormField`, `Checkbox`, `Switch` and `Radio` with any constructor,
 and `ListTile`, `InkWell` and `GestureDetector` with `onTap` or `onLongPress`, all of `package:flutter` or
 `package:material_ui`. A class of the project is a control when it is listed under `ui_handles: widgets:` (a class name,
-matched in any library). Inside the declaration of a listed class its own Flutter controls are not reported: the place
+matched in any library). Inside the declaration of a listed class or of its `State` its own Flutter controls are not reported: the place
 that uses the class carries the key. A `widgets` value that is not a list of strings is ignored. The message is
 `The interactive widget '<name>' has no key.`, the correction is
 `Try a key such as 'ValueKey('<screen>_<element>')' so that a UI check finds the widget.`

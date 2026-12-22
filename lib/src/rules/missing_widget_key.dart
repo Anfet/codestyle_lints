@@ -14,7 +14,7 @@ import '../ui_handles.dart';
 /// The advice sits on the class name of a creation without `key:` of a Flutter or `material_ui` control (buttons,
 /// `IconButton`, `FloatingActionButton`, text fields, `Checkbox`, `Switch`, `Radio`), of a `ListTile`, `InkWell` or
 /// `GestureDetector` with `onTap` or `onLongPress`, or of a class listed under `codestyle_lints: ui_handles: widgets:`.
-/// The controls inside the declaration of a listed class and generated code are not reported.
+/// The controls inside the declaration of a listed class or of its `State`, and generated code, are not reported.
 ///
 /// The rule is opt-in: it runs only when the project lists it under `codestyle_lints: enable:` in its `analysis_options.yaml`.
 class MissingWidgetKey extends AnalysisRule {

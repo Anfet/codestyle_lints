@@ -67,11 +67,21 @@ bool isInteractiveWidget(InstanceCreationExpression node, Set<String> projectWid
   return _tapTargets.contains(name) && _tapCallbacks.any((callback) => namedArgument(node.argumentList, callback) != null);
 }
 
-/// Whether [node] sits in the declaration of a class listed in [projectWidgets]: that class is the UI kit control, and
-/// its place of use carries the key.
+/// Whether [node] sits in the declaration of a class listed in [projectWidgets], or of the Flutter `State` of such a class:
+/// that class is the UI kit control, and its place of use carries the key.
 bool isInsideProjectWidget(AstNode node, Set<String> projectWidgets) {
   final declaration = node.thisOrAncestorOfType<ClassDeclaration>();
-  return declaration != null && projectWidgets.contains(declaration.namePart.typeName.lexeme);
+  if (declaration == null) {
+    return false;
+  }
+  if (projectWidgets.contains(declaration.namePart.typeName.lexeme)) {
+    return true;
+  }
+  final supertype = declaration.declaredFragment?.element.supertype;
+  return supertype != null &&
+      supertype.element.name == 'State' &&
+      _isMaterial(supertype.element) &&
+      projectWidgets.contains(supertype.typeArguments.firstOrNull?.element?.name);
 }
 
 /// Whether [node] is the `child` of a Flutter `Tooltip`, or of a `Semantics` with a `label`: the parent labels the control.
