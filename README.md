@@ -372,8 +372,10 @@ class ShopTapped extends ShopListEvents {}
 
 The rule does not report `OnInit` of `flutter_commons`, a class without `BlocEvent`, a `BlocEvent` of another package, or
 names such as `Online` and `Once`. A local class named `OnInit` is reported. The rule works as soon as the plugin is
-enabled, with no correction; `disable: [avoid_on_prefixed_event]` switches it off, and a single line is excluded with
-`// ignore: codestyle_lints/avoid_on_prefixed_event`.
+enabled and has no quick fix: a rename touches every place that creates the event.
+
+**Exceptions.** `codestyle_lints: disable: [avoid_on_prefixed_event]` switches the rule off, and a single line is excluded
+with `// ignore: codestyle_lints/avoid_on_prefixed_event`.
 
 ## Adding a rule
 
