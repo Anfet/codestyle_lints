@@ -95,6 +95,12 @@ final matched = GoRoute(builder: (c, s) {
       return view();
   }
 });
+
+typedef Maybe = String?;
+
+final dynamicCast = GoRoute(builder: (c, s) => view(arguments: s.extra as dynamic));
+
+final aliasCast = GoRoute(builder: (c, s) => view(type: s.extra as Maybe));
 ''';
     await _check(body);
   }
@@ -144,6 +150,28 @@ final directly = GoRoute(
     await _check(body);
   }
 
+  Future<void> test_an_is_test_of_another_extra_in_redirect_does_not_accept_the_read() async {
+    const body = '''
+class Box {
+  Object? get extra => null;
+}
+
+final checked = GoRoute(
+  redirect: (c, s) => Box().extra is M ? null : '/',
+  builder: (c, s) => view(visit: s.extra! as VisitModel),
+);
+
+final local = GoRoute(
+  redirect: (c, s) {
+    final data = Box().extra;
+    return data is M ? null : '/';
+  },
+  builder: (c, s) => view(args: s.extra as Args),
+);
+''';
+    await _check(body, ['s.extra! as VisitModel', 's.extra as Args']);
+  }
+
   Future<void> test_a_redirect_of_another_route_does_not_accept_the_read() async {
     const body = '''
 final checked = GoRoute(
@@ -155,17 +183,6 @@ final checked = GoRoute(
 final unchecked = GoRoute(path: '/unchecked', builder: (c, s) => view(args: s.extra as Args));
 ''';
     await _check(body, ['s.extra as Args']);
-  }
-
-  Future<void> test_ignore_comment_on_the_line_above_is_not_reported() async {
-    const body = """
-// ignore: avoid_unchecked_route_extra
-final first = GoRoute(pageBuilder: (c, s) => page(view(visit: s.extra! as VisitModel)));
-
-// ignore: avoid_print
-final second = GoRoute(pageBuilder: (c, s) => page(view(args: s.extra! as Args)));
-""";
-    await _check(body, ['s.extra! as Args']);
   }
 
   Future<void> test_disable_switches_the_rule_off() async {

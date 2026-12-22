@@ -2,9 +2,9 @@ import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
+import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:analyzer/error/error.dart';
 
@@ -63,9 +63,6 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (route == null || _redirectChecksExtra(route)) {
       return;
     }
-    if (_isIgnoredOnLineAbove(node)) {
-      return;
-    }
     rule.reportAtNode(node);
   }
 }
@@ -87,7 +84,7 @@ bool _isUncheckedRead(AstNode access) {
     return parent.operator.lexeme == '!';
   }
   if (parent is AsExpression && parent.expression == read) {
-    return !_isNullableType(parent.type);
+    return _throwsOnNull(parent.type.type);
   }
   if (parent is ArgumentList) {
     final call = parent.parent;
@@ -101,13 +98,8 @@ bool _isRequireCall(MethodInvocation call) {
   return function is TopLevelFunctionElement && function.name == 'require' && _isFromPackage(function, 'flutter_commons');
 }
 
-bool _isNullableType(TypeAnnotation type) {
-  return switch (type) {
-    NamedType() => type.question != null,
-    GenericFunctionType() => type.question != null,
-    RecordTypeAnnotation() => type.question != null,
-  };
-}
+/// Whether a cast to [type] throws on null: `dynamic` and nullable types (also through a typedef) accept null.
+bool _throwsOnNull(DartType? type) => type != null && type is! DynamicType && type.nullabilitySuffix != NullabilitySuffix.question;
 
 /// The argument list of the `GoRoute` whose `builder` or `pageBuilder` contains [access] at any closure depth, or `null`.
 ArgumentList? _enclosingBuilderRoute(AstNode access) {
@@ -173,7 +165,7 @@ class _RedirectScan extends RecursiveAstVisitor<void> {
   @override
   void visitVariableDeclaration(VariableDeclaration node) {
     final initializer = node.initializer;
-    if (initializer != null && _isExtraRead(initializer)) {
+    if (initializer != null && _isGoRouterStateExtraRead(initializer)) {
       _extraLocals.add(node.name.lexeme);
     }
     super.visitVariableDeclaration(node);
@@ -182,51 +174,31 @@ class _RedirectScan extends RecursiveAstVisitor<void> {
   @override
   void visitIsExpression(IsExpression node) {
     final tested = _unwrap(node.expression);
-    if (_isExtraRead(tested) || (tested is SimpleIdentifier && _extraLocals.contains(tested.name))) {
+    if (_isGoRouterStateExtraRead(tested) || (tested is SimpleIdentifier && _extraLocals.contains(tested.name))) {
       checked = true;
     }
     super.visitIsExpression(node);
   }
-
-  static Expression _unwrap(Expression expression) {
-    var result = expression;
-    while (result is ParenthesizedExpression) {
-      result = result.expression;
-    }
-    return result;
-  }
-
-  static bool _isExtraRead(Expression expression) {
-    final value = _unwrap(expression);
-    return (value is PrefixedIdentifier && value.identifier.name == 'extra') || (value is PropertyAccess && value.propertyName.name == 'extra');
-  }
 }
 
-/// Whether the line above [node] holds `// ignore: avoid_unchecked_route_extra`.
-///
-/// The analyzer's own `ignore` comments do not filter the diagnostics of a plugin in `dart analyze`, so the documented
-/// exception is read here, as `avoid_debug_print` does.
-bool _isIgnoredOnLineAbove(AstNode node) {
-  final unit = node.thisOrAncestorOfType<CompilationUnit>();
-  if (unit == null) {
-    return false;
+Expression _unwrap(Expression expression) {
+  var result = expression;
+  while (result is ParenthesizedExpression) {
+    result = result.expression;
   }
-  final lines = unit.lineInfo;
-  final line = lines.getLocation(node.offset).lineNumber;
-  for (Token? token = unit.beginToken; token != null; token = token.isEof ? null : token.next) {
-    for (Token? comment = token.precedingComments; comment != null; comment = comment.next) {
-      if (lines.getLocation(comment.offset).lineNumber == line - 1 && _ignoresRule(comment.lexeme)) {
-        return true;
-      }
-    }
+  return result;
+}
+
+/// Whether [expression] is `GoRouterState.extra` of `package:go_router`, possibly in parentheses.
+bool _isGoRouterStateExtraRead(Expression expression) {
+  final value = _unwrap(expression);
+  if (value is PrefixedIdentifier) {
+    return value.identifier.name == 'extra' && _isGoRouterStateExtra(value.identifier.element);
+  }
+  if (value is PropertyAccess) {
+    return value.propertyName.name == 'extra' && _isGoRouterStateExtra(value.propertyName.element);
   }
   return false;
-}
-
-/// Whether the comment [text] is `// ignore: ...` listing `avoid_unchecked_route_extra`.
-bool _ignoresRule(String text) {
-  final match = RegExp(r'^//\s*ignore:\s*(.*)$').firstMatch(text);
-  return match != null && match.group(1)!.split(',').map((rule) => rule.trim()).contains('avoid_unchecked_route_extra');
 }
 
 bool _isFromPackage(Element element, String package) {

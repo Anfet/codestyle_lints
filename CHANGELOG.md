@@ -4,6 +4,12 @@
 
 ### Analyzer plugin
 
+- `avoid_unchecked_route_extra` warning for a read of go_router's `GoRouterState.extra` inside the `builder` or `pageBuilder`
+  of a `GoRoute` that throws without the object: `state.extra!`, `state.extra as T` with a non-nullable `T`, and
+  `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule
+  works as soon as the plugin is enabled, with no settings; a `redirect` of the same route that tests `extra` with `is`
+  accepts the reads, and `disable` switches the rule off. A cast to `dynamic` or to a nullable type, a read that passes the
+  object on, and a read outside the builder are not reported; an ignore comment must carry the `codestyle_lints/` prefix.
 - `avoid_router_bypass` warning for navigation around the project router: a navigation method of `NavigatorState` or
   `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext`. The rule works as soon as the plugin
   is enabled, with the correction "Navigate through the project router." and no exceptions (the project's own router file

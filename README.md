@@ -251,7 +251,7 @@ GoRoute(builder: (context, state) { final args = require(state.extra) as Args; r
 The diagnostic is a warning on the name `extra`:
 
 ```text
-warning - lib/routing/app_routes.dart:467:61 - Don't require an object in 'extra' when the route is built. Try passing route values in path or query parameters, or check 'extra' with 'is' in the route's redirect. - avoid_unchecked_route_extra
+warning - lib/routing/app_routes.dart:467:34 - Don't require an object in 'extra' when the route is built. Try passing route values in path or query parameters, or check 'extra' with 'is' in the route's redirect. - avoid_unchecked_route_extra
 ```
 
 **What is reported.** A read of `GoRouterState.extra` (`package:go_router`) inside the `builder` or `pageBuilder` argument of a
@@ -263,7 +263,8 @@ warning - lib/routing/app_routes.dart:467:61 - Don't require an object in 'extra
 
 **What is not reported.** A read that does not throw, or that only passes the object on:
 
-- `state.extra as T?`, `state.extra is T ? ... : ...`, `switch (state.extra) {...}`, `T.tryParse(state.extra)`;
+- `state.extra as T?`, `state.extra as dynamic`, a cast to a typedef of a nullable type, `state.extra is T ? ... : ...`,
+  `switch (state.extra) {...}`, `T.tryParse(state.extra)`;
 - `arguments: state.extra` and `ExploreTab(extra: state.extra)`, a value handed on without a cast;
 - a read outside a `builder` or `pageBuilder` of a `GoRoute`: in a `redirect`, or in a method of the router;
 - an `extra` getter of another class, and a `GoRoute` that is not from `package:go_router`.
@@ -282,11 +283,12 @@ GoRoute(
 ```
 
 The rule matches the local variable by its name and does not check which type is tested: that is the review of the route.
+An `is` test of an `extra` of another class does not count.
 A `redirect` given as a function reference (not a literal function) is not looked into.
 
-**Exceptions.** A read on the line right below a `// ignore: avoid_unchecked_route_extra` comment is not reported; the
-comment states the reason, as the exception of `avoid_debug_print` does. `codestyle_lints: disable: [avoid_unchecked_route_extra]`
-switches the rule off.
+**Exceptions.** A read on the line right below a `// ignore: codestyle_lints/avoid_unchecked_route_extra` comment is not
+reported; the comment states the reason. The analyzer applies the comment with the `codestyle_lints/` prefix; the form without
+the prefix does not hide the diagnostic. `codestyle_lints: disable: [avoid_unchecked_route_extra]` switches the rule off.
 
 ## Adding a rule
 
