@@ -2,9 +2,11 @@ import 'package:analysis_server_plugin/plugin.dart';
 import 'package:analysis_server_plugin/registry.dart';
 
 import 'src/fixes/add_const_from_environment.dart';
+import 'src/fixes/use_package_import.dart';
 import 'src/rules/avoid_context_kit_alias.dart';
 import 'src/rules/avoid_debug_print.dart';
 import 'src/rules/avoid_dto_in_interactor_api.dart';
+import 'src/rules/avoid_parent_relative_import.dart';
 import 'src/rules/avoid_router_bypass.dart';
 import 'src/rules/avoid_unchecked_route_extra.dart';
 import 'src/rules/const_from_environment.dart';
@@ -28,11 +30,13 @@ class CodestyleLintsPlugin extends Plugin {
     registry.registerWarningRule(AvoidContextKitAlias());
     registry.registerWarningRule(AvoidDebugPrint());
     registry.registerWarningRule(AvoidDtoInInteractorApi());
+    registry.registerWarningRule(AvoidParentRelativeImport());
     registry.registerWarningRule(AvoidRouterBypass());
     registry.registerWarningRule(AvoidUncheckedRouteExtra());
     registry.registerWarningRule(ConstFromEnvironment());
     registry.registerWarningRule(ImportBoundaries());
     registry.registerWarningRule(SpecifyRowColumnAxes());
     registry.registerFixForRule(ConstFromEnvironment.code, AddConstFromEnvironment.new);
+    registry.registerFixForRule(AvoidParentRelativeImport.code, UsePackageImport.new);
   }
 }

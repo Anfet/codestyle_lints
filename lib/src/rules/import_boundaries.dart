@@ -4,8 +4,6 @@ import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/error/error.dart';
-import 'package:analyzer/file_system/file_system.dart';
-import 'package:yaml/yaml.dart';
 
 import '../path_patterns.dart';
 import '../settings.dart';
@@ -56,7 +54,7 @@ class ImportBoundaries extends AnalysisRule {
     if (applicable.isEmpty) {
       return;
     }
-    registry.addImportDirective(this, _Visitor(this, applicable, source, _packageName(root)));
+    registry.addImportDirective(this, _Visitor(this, applicable, source, readPackageName(root)));
   }
 }
 
@@ -109,34 +107,6 @@ class _Visitor extends SimpleAstVisitor<void> {
     if (parsed.scheme.isNotEmpty) {
       return parsed.scheme == 'dart' ? uri : null;
     }
-    return _resolveRelative(parsed.pathSegments);
-  }
-
-  /// The relative [segments] resolved against the folder of the analyzed file; `null` when they leave the package.
-  String? _resolveRelative(List<String> segments) {
-    final resolved = source.split('/')..removeLast();
-    for (final segment in segments) {
-      if (segment == '..') {
-        if (resolved.isEmpty) {
-          return null;
-        }
-        resolved.removeLast();
-      } else if (segment != '.' && segment.isNotEmpty) {
-        resolved.add(segment);
-      }
-    }
-    return resolved.join('/');
-  }
-}
-
-/// The `name` of the `pubspec.yaml` in [root], or `null` when it is missing, unreadable or has no name.
-String? _packageName(Folder root) {
-  try {
-    final file = root.getFile('pubspec.yaml');
-    final pubspec = file.exists ? loadYaml(file.readAsStringSync()) : null;
-    final name = pubspec is YamlMap ? pubspec['name'] : null;
-    return name is String ? name : null;
-  } catch (_) {
-    return null;
+    return resolveRelativeImport(source, parsed.pathSegments);
   }
 }

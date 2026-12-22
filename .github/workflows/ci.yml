@@ -353,6 +353,7 @@ jobs:
           Object packageBloc() => SampleModel();
           EOF
           cat > lib/boundary_ui/bloc/relative_bloc.dart <<'EOF'
+          // ignore: codestyle_lints/avoid_parent_relative_import
           import '../../boundary_domain/sample_model.dart';
 
           Object relativeBloc() => SampleModel();
@@ -360,6 +361,55 @@ jobs:
           analyze
           if ! grep -Fq 'No issues found!' "$log"; then
             fail 'The corrected bloc samples still have diagnostics.'
+          fi
+
+      - name: Check that the plugin reports a parent-relative import and accepts its package import
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          analyze() {
+            dart analyze >"$log" 2>&1 || true
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if grep -Eq '(^| )error - ' "$log"; then
+              fail 'The consumer analysis reported an error unrelated to the plugin check.'
+            fi
+          }
+
+          mkdir -p lib/sample_parent/nested
+          echo 'class SampleTarget {}' > lib/sample_parent_target.dart
+
+          # An import through '..' under lib/: the plugin must report it with the package form, and dart analyze may still succeed.
+          cat > lib/sample_parent/nested/sample_parent_import.dart <<'EOF'
+          import '../../sample_parent_target.dart';
+
+          Object sampleParentImport() => SampleTarget();
+          EOF
+          analyze
+          if ! grep -Eq "warning - lib[/\\]sample_parent[/\\]nested[/\\]sample_parent_import\.dart:1:8 - Don't import a file through '\.\.'\. Try 'package:codestyle_lints_consumer/sample_parent_target\.dart'\. - avoid_parent_relative_import$" "$log"; then
+            fail 'The codestyle_lints plugin did not report avoid_parent_relative_import; the plugin is not loaded.'
+          fi
+
+          # The package import of the same target: the same file must analyze clean.
+          cat > lib/sample_parent/nested/sample_parent_import.dart <<'EOF'
+          import 'package:codestyle_lints_consumer/sample_parent_target.dart';
+
+          Object sampleParentImport() => SampleTarget();
+          EOF
+          analyze
+          if ! grep -Fq 'No issues found!' "$log"; then
+            fail 'The corrected parent import sample still has diagnostics.'
           fi
 
       - name: Check that the plugin reports navigation outside the router and accepts the router call

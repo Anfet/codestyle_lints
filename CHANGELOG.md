@@ -4,6 +4,12 @@
 
 ### Analyzer plugin
 
+- `avoid_parent_relative_import` warning for an `import` or `export` under `lib/` whose URI goes through `..`, also the URI
+  of a conditional import or export; the diagnostic sits on the URI string. The correction names the `package:` form of
+  the target (the package name from `pubspec.yaml`), and the quick fix "Import with 'package:'" replaces the URI with it.
+  A target outside `lib/` is reported without a fix; `part`, files outside `lib/` and URIs without `..` are not reported.
+  The rule works as soon as the plugin is enabled; `disable` switches it off, and the README says it conflicts with
+  `prefer_relative_imports`.
 - `const_from_environment` warning for a call of `fromEnvironment` of `String`, `int` or `bool`, or of `hasEnvironment`
   of `bool` (`dart:core`), outside a constant context; the diagnostic sits on the constructor name. The quick fix "Add
   'const'" puts `const` before the call when its arguments are constants; another argument keeps the warning without a fix. A `const` call, a call in a constant context (a `const` variable or field, a `const` collection

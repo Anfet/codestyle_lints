@@ -53,6 +53,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_context_kit_alias` | A local variable whose initializer is `context.kit`, where `context` is a `BuildContext` and `kit` is a getter of an extension on `BuildContext`. The diagnostic sits on the variable name. | — |
 | `avoid_debug_print` | A call of Flutter's `debugPrint` (`package:flutter`, imported directly or through a prefix). The diagnostic sits on the name `debugPrint` in the call. | — |
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
+| `avoid_parent_relative_import` | An `import` or `export` under `lib/` whose URI goes through `..`, also the URI of a conditional import or export. The diagnostic sits on the URI string and gives the `package:` form of the target as its correction when the target is under `lib/`. | Replaces the URI with the `package:` form |
 | `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`, or `Navigate through the project router.` without one. The rule works without the `avoid_router_bypass` section. | — |
 | `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
 | `const_from_environment` | A call of `String.fromEnvironment`, `int.fromEnvironment`, `bool.fromEnvironment` or `bool.hasEnvironment` (`dart:core`) that is not `const` and not in a constant context. The diagnostic sits on the constructor name. The quick fix adds `const` before the call when its arguments are constants. | Adds `const` |
@@ -177,6 +178,31 @@ Limits:
   trial import that it should forbid;
 - the map is read from the root `analysis_options.yaml` of the analyzed package only, on every analysis run;
 - `codestyle_lints: disable: [import_boundaries]` switches the rule off; the map and `disable` are read independently.
+
+### avoid_parent_relative_import
+
+An `import` or `export` under `lib/` whose URI goes through `..` is a warning on the URI string. The rule works without
+settings; `codestyle_lints: disable: [avoid_parent_relative_import]` switches it off:
+
+```text
+warning - lib/ui/cart/cart_screen.dart:1:8 - Don't import a file through '..'. Try 'package:fitplus/domain/cart.dart'. - avoid_parent_relative_import
+```
+
+The correction is the `package:` form of the target: the package name from the package's `pubspec.yaml` and the path from
+`lib/`. The quick fix "Import with 'package:'" replaces the URI with it. A target outside `lib/` gets the same diagnostic
+without a fix, and its correction says to import a file under `lib/` through its `package:` path: `import '../tool/gen.dart';`
+in `lib/a.dart` is one such case.
+
+The rule covers the URI of each `import` and `export`, and the URI of each branch of a conditional one
+(`import 'x.dart' if (dart.library.io) '../io/x.dart';`). It does not check:
+
+- `part` and `part of`: a part belongs to its library, so the path to it is not an import;
+- files outside `lib/`: `test/` and `bin/` have no `package:` path to their helpers;
+- a relative URI without `..` (`./x.dart`, `bloc/cart_bloc.dart`).
+
+The built-in lint `prefer_relative_imports` asks for relative imports of the same package's files, so with it enabled
+this rule's `package:` imports are reported as well. The built-in `always_use_package_imports` asks for the form this rule
+gives. A line is excluded with `// ignore: codestyle_lints/avoid_parent_relative_import`.
 
 ### avoid_router_bypass
 
