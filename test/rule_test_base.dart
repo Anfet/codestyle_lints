@@ -109,6 +109,7 @@ import 'widgets.dart';
 
 export 'colors.dart';
 export 'foundation.dart';
+export 'painting.dart';
 
 Future<T?> showDialog<T>({required BuildContext context, required Widget Function(BuildContext context) builder}) => Future.value();
 
@@ -136,6 +137,20 @@ abstract final class Colors {
   static const Color black = Color(0xFF000000);
   static const MaterialColor grey = MaterialColor(0xFF9E9E9E);
   static const MaterialColor red = MaterialColor(0xFFF44336);
+}
+''');
+    flutter.addFile('lib/painting.dart', r'''
+class EdgeInsets {
+  const EdgeInsets.fromLTRB(double left, double top, double right, double bottom);
+  const EdgeInsets.all(double value);
+  const EdgeInsets.symmetric({double horizontal = 0.0, double vertical = 0.0});
+  const EdgeInsets.only({double left = 0.0, double top = 0.0, double right = 0.0, double bottom = 0.0});
+  static const EdgeInsets zero = EdgeInsets.only();
+  const EdgeInsets.fromViewPadding(double left, double top, double right, double bottom);
+}
+
+class EdgeInsetsDirectional {
+  const EdgeInsetsDirectional.fromSTEB(double start, double top, double end, double bottom);
 }
 ''');
     flutter.addFile('lib/cupertino.dart', r'''

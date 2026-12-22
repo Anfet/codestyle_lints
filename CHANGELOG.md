@@ -62,6 +62,10 @@
   types, and records; a private member, an inferred type and a body expression are not reported.
 - `specify_row_column_axes` warning for a Flutter `Row` or `Column` without the `mainAxisSize` or `crossAxisAlignment`
   argument. The correction names the Flutter default values, so the layout stays the same.
+- `prefer_edge_insets_symmetric_or_only` advice (info), off until the project lists it under `codestyle_lints: enable:`: an
+  `EdgeInsets.fromLTRB` of Flutter with four sides is reported on its name with the shorthand that the sides allow (`zero`,
+  `all`, `symmetric` or `only`). The quick fix replaces the creation and keeps `const`; `EdgeInsetsDirectional`,
+  `EdgeInsets.fromViewPadding` and generated code are not reported.
 
 ## 0.1.0
 

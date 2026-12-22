@@ -36,7 +36,8 @@ codestyle_lints:
     - avoid_raw_color
 ```
 
-The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string` and `avoid_raw_color`.
+The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string`, `avoid_raw_color` and
+`prefer_edge_insets_symmetric_or_only`.
 
 ### Disabling a rule for a project
 
@@ -75,6 +76,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_silent_catch` | A `catch` clause whose exception parameter is named only with underscores (`_`, `__`), with a block that has no statement and no comment inside its braces. The diagnostic sits on the `catch` keyword. An empty `catch (e) {}` is left to `empty_catches` of `flutter_lints`. | — |
 | `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
 | `const_from_environment` | A call of `String.fromEnvironment`, `int.fromEnvironment`, `bool.fromEnvironment` or `bool.hasEnvironment` (`dart:core`) that is not `const` and not in a constant context. The diagnostic sits on the constructor name. The quick fix adds `const` before the call when its arguments are constants. | Adds `const` |
+| `prefer_edge_insets_symmetric_or_only` | Advice, opt-in. A creation of `EdgeInsets.fromLTRB` of `package:flutter` with four positional sides. The diagnostic sits on the name `fromLTRB`, and the correction is the shorthand that the sides allow: `zero`, `all`, `symmetric` or `only`. | Replaces the creation with that shorthand; `const` is kept. |
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
 
@@ -507,6 +509,30 @@ excluded the same way.
 // ignore: codestyle_lints/avoid_asset_path_string
 const boldFont = 'assets/fonts/Mono-Bold.ttf';
 ```
+
+### prefer_edge_insets_symmetric_or_only
+
+`EdgeInsets.fromLTRB` with four sides has a shorter form when the sides repeat or are zero. With
+`enable: [prefer_edge_insets_symmetric_or_only]` the rule advises on it:
+
+```dart
+EdgeInsets.fromLTRB(16, 8, 16, 8); // Try 'EdgeInsets.symmetric(horizontal: 16, vertical: 8)'.
+const EdgeInsets.fromLTRB(16, 0, 16, 0); // Try 'const EdgeInsets.symmetric(horizontal: 16)'.
+EdgeInsets.fromLTRB(8, 8, 8, 8); // Try 'EdgeInsets.all(8)'.
+EdgeInsets.fromLTRB(0, 0, 0, 0); // Try 'EdgeInsets.zero'.
+EdgeInsets.fromLTRB(16, 8, 0, 0); // Try 'EdgeInsets.only(left: 16, top: 8)'.
+```
+
+Two sides are equal when their source text is the same, or when both are number literals of the same value (`16` and
+`16.0`); `16.w` and `16.h` are different. `0` and `0.0` are zero. The shorthand is `zero` for four zeros, `all` for four
+equal sides, `symmetric` when left equals right and top equals bottom (a zero pair is left out), and `only` with the
+non-zero sides otherwise. The quick fix replaces the creation with that shorthand and keeps the `const` keyword.
+
+The message is `Prefer 'EdgeInsets.symmetric' or 'EdgeInsets.only' over 'EdgeInsets.fromLTRB'.`, the correction is
+`Try '<shorthand>'.`
+
+It does not report `EdgeInsetsDirectional.fromSTEB`, `EdgeInsets.fromViewPadding`, a creation with named arguments or
+without four sides, and generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header).
 
 ## Adding a rule
 

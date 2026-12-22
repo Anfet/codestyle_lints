@@ -772,6 +772,30 @@ jobs:
           cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
           rm lib/sample_raw_color.dart
 
+          cat > lib/sample_edge_insets.dart <<'EOF'
+          import 'package:flutter/material.dart';
+
+          EdgeInsets sampleEdgeInsets() => EdgeInsets.fromLTRB(16, 8, 16, 8);
+          EOF
+
+          # Without the enable key the rule is silent.
+          analyze
+          if grep -Fq ' - prefer_edge_insets_symmetric_or_only' "$log"; then
+            fail 'The plugin reported prefer_edge_insets_symmetric_or_only without the enable key.'
+          fi
+
+          sed -i 's/^codestyle_lints:$/codestyle_lints:\n  enable: [prefer_edge_insets_symmetric_or_only]/' analysis_options.yaml
+          analyze
+          if ! grep -Eq 'info - lib[/\\]sample_edge_insets\.dart:[0-9]+:[0-9]+ - .* - prefer_edge_insets_symmetric_or_only$' "$log"; then
+            fail 'The codestyle_lints plugin did not report prefer_edge_insets_symmetric_or_only with the enable key.'
+          fi
+          if ! grep -Fq "Try 'EdgeInsets.symmetric(horizontal: 16, vertical: 8)'." "$log"; then
+            fail 'The plugin did not suggest the EdgeInsets shorthand.'
+          fi
+
+          cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
+          rm lib/sample_edge_insets.dart
+
       - name: Check that the plugin advises on an asset path string only when the project enables the rule
         shell: bash
         run: |

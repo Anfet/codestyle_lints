@@ -2,6 +2,7 @@ import 'package:analysis_server_plugin/plugin.dart';
 import 'package:analysis_server_plugin/registry.dart';
 
 import 'src/fixes/add_const_from_environment.dart';
+import 'src/fixes/use_edge_insets_shorthand.dart';
 import 'src/fixes/use_package_import.dart';
 import 'src/rules/avoid_asset_path_string.dart';
 import 'src/rules/avoid_context_kit_alias.dart';
@@ -15,6 +16,7 @@ import 'src/rules/avoid_silent_catch.dart';
 import 'src/rules/avoid_unchecked_route_extra.dart';
 import 'src/rules/const_from_environment.dart';
 import 'src/rules/import_boundaries.dart';
+import 'src/rules/prefer_edge_insets_symmetric_or_only.dart';
 import 'src/rules/specify_row_column_axes.dart';
 
 /// Entry point loaded by the Dart analysis server.
@@ -45,8 +47,10 @@ class CodestyleLintsPlugin extends Plugin {
     registry.registerWarningRule(AvoidUncheckedRouteExtra());
     registry.registerWarningRule(ConstFromEnvironment());
     registry.registerWarningRule(ImportBoundaries());
+    registry.registerWarningRule(PreferEdgeInsetsSymmetricOrOnly());
     registry.registerWarningRule(SpecifyRowColumnAxes());
     registry.registerFixForRule(ConstFromEnvironment.code, AddConstFromEnvironment.new);
     registry.registerFixForRule(AvoidParentRelativeImport.code, UsePackageImport.new);
+    registry.registerFixForRule(PreferEdgeInsetsSymmetricOrOnly.code, UseEdgeInsetsShorthand.new);
   }
 }
