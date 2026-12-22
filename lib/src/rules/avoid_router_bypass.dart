@@ -99,7 +99,11 @@ const _goRouterMethods = {
   'popUntil',
 };
 
-/// Modal-window functions of `package:flutter` and the argument that builds the window content.
+/// The packages whose modal-window functions are listed in [_modalBuilders]: Flutter, and the Material and Cupertino
+/// libraries published apart from it.
+const _modalPackages = {'flutter', 'material_ui', 'cupertino_ui'};
+
+/// Modal-window functions and the argument that builds the window content.
 const _modalBuilders = {
   'showDialog': 'builder',
   'showAdaptiveDialog': 'builder',
@@ -159,7 +163,7 @@ String? _navigationOwner(MethodElement method) {
   return null;
 }
 
-/// Whether [call] sits, at any closure depth, in the content builder of a modal-window function of `package:flutter`.
+/// Whether [call] sits, at any closure depth, in the content builder of a modal-window function of [_modalPackages].
 bool _isInModalBuilder(AstNode call) {
   for (AstNode? node = call.parent; node != null; node = node.parent) {
     if (node is! FunctionExpression) {
@@ -174,7 +178,9 @@ bool _isInModalBuilder(AstNode call) {
       continue;
     }
     final function = invocation.methodName.element;
-    if (function is TopLevelFunctionElement && _isFromPackage(function, 'flutter') && _modalBuilders[function.name] == argument.name.lexeme) {
+    if (function is TopLevelFunctionElement &&
+        _modalPackages.any((package) => _isFromPackage(function, package)) &&
+        _modalBuilders[function.name] == argument.name.lexeme) {
       return true;
     }
   }

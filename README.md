@@ -270,7 +270,8 @@ a screen shown through a route is reported once, on the `Navigator.push` call.
   a matching file is accepted.
 - With `allow_in_dialog_builder: true` a call is accepted when it sits, at any closure depth, in the `builder` argument of
   `showDialog`, `showAdaptiveDialog`, `showCupertinoDialog`, `showCupertinoModalPopup` or `showModalBottomSheet`, or in the
-  `pageBuilder` argument of `showGeneralDialog` (all from `package:flutter`). The same call in the `build` method of the
+  `pageBuilder` argument of `showGeneralDialog` (all from `package:flutter`, `package:material_ui` or `package:cupertino_ui`;
+  a function of the same name in the project is not one). The same call in the `build` method of the
   dialog widget is reported: the builder is where a project wires the callbacks of the dialog.
 - A class annotated with `@codestyleRouter` (a bare identifier without arguments, or with an import prefix such as
   `@fc.codestyleRouter`) accepts every call in its body at any depth: methods, constructors, field initializers and

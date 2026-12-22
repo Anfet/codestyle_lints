@@ -33,12 +33,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 ''';
+const _materialUiImports = '''
+import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
+''';
+const _cupertinoUiImports = '''
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/widgets.dart';
+''';
 
 @reflectiveTest
 class AvoidRouterBypassTest extends CodestyleRuleTest {
   @override
   void setUp() {
     rule = AvoidRouterBypass();
+    newPackage('material_ui').addFile('lib/material_ui.dart', r'''
+import 'package:flutter/widgets.dart';
+
+export 'package:flutter/widgets.dart' show BuildContext, Widget;
+
+Future<T?> showDialog<T>({required BuildContext context, required Widget Function(BuildContext context) builder}) => Future.value();
+''');
+    newPackage('cupertino_ui').addFile('lib/cupertino_ui.dart', r'''
+import 'package:flutter/widgets.dart';
+
+export 'package:flutter/widgets.dart' show BuildContext, Widget;
+
+Future<T?> showCupertinoDialog<T>({required BuildContext context, required Widget Function(BuildContext context) builder}) =>
+    Future.value();
+''');
     super.setUp();
   }
 
@@ -51,9 +74,9 @@ class AvoidRouterBypassTest extends CodestyleRuleTest {
   ///
   /// Each expectation names a unique snippet of the code and the method name inside it: the diagnostic sits on that
   /// name. The offsets are taken from the stored text: the in-memory file system keeps the line breaks of the platform.
-  Future<void> _check(String path, String body, [List<_Expect> expected = const []]) async {
+  Future<void> _check(String path, String body, [List<_Expect> expected = const [], String imports = _imports]) async {
     final full = '$testPackageRootPath/$path';
-    final file = newFile(full, '$_imports$body\n// ignore_for_file: unused_import\n');
+    final file = newFile(full, '$imports$body\n// ignore_for_file: unused_import\n');
     final stored = file.readAsStringSync();
     await assertDiagnosticsInFile(full, [
       for (final item in expected)
@@ -234,6 +257,54 @@ void open(BuildContext context) {
   }
 
   Future<void> test_same_pop_in_a_dialog_builder_is_reported_when_the_flag_is_false() => _checkPopInDialogBuilder('allow_in_dialog_builder: false');
+
+  Future<void> test_dialog_builder_of_material_ui_is_skipped_when_the_flag_is_true() async {
+    _writeOptions(_dialogSection);
+    const body = '''
+void open(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      Navigator.of(dialogContext).pop();
+      return Widget();
+    },
+  );
+}
+''';
+    await _check(_file, body, [], _materialUiImports);
+  }
+
+  Future<void> test_dialog_builder_of_material_ui_is_reported_when_the_flag_is_false() async {
+    _writeOptions('codestyle_lints:\n  avoid_router_bypass:\n    allow_in_dialog_builder: false\n');
+    const body = '''
+void open(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      Navigator.of(dialogContext).pop();
+      return Widget();
+    },
+  );
+}
+''';
+    await _check(_file, body, [_Expect('Navigator', 'Navigator.of(dialogContext).pop()', 'pop', null)], _materialUiImports);
+  }
+
+  Future<void> test_dialog_builder_of_cupertino_ui_is_skipped_when_the_flag_is_true() async {
+    _writeOptions(_dialogSection);
+    const body = '''
+void open(BuildContext context) {
+  showCupertinoDialog<void>(
+    context: context,
+    builder: (dialogContext) {
+      Navigator.of(dialogContext).pop();
+      return Widget();
+    },
+  );
+}
+''';
+    await _check(_file, body, [], _cupertinoUiImports);
+  }
 
   Future<void> test_same_pop_in_a_dialog_builder_is_reported_when_the_flag_is_missing() => _checkPopInDialogBuilder('hint: Use router.pop().');
 
