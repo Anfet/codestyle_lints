@@ -15,7 +15,7 @@ plugins:
       ref: v0.1.0
 ```
 
-`ref` names a release tag; `ref: master` follows the development branch.
+`ref` names a release tag; `ref: dev` follows the development branch.
 
 The project's `pubspec.yaml` needs no change: the plugin is fetched by the analyzer from the record, and the project
 does not depend on it. Restart the Dart analysis server after adding the record or changing `ref`.

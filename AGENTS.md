@@ -26,7 +26,7 @@ diagnostics on a consumer project that enables this checkout.
 
 ## Branches, tags and publishing
 
-- Work is on `master`.
+- Work is on `dev`, the default branch. `master` is protected and takes changes only through a pull request from `dev`.
 - Pushes, tags and releases happen only on the Engineer's request.
 
 ## Rules
