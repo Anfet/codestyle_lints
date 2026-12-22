@@ -56,6 +56,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_on_prefixed_event` | A class whose name starts with `On` and an uppercase letter and that has `BlocEvent` of `flutter_commons` among its supertypes. The diagnostic sits on the class name. `OnInit` of `flutter_commons` is not reported. | — |
 | `avoid_parent_relative_import` | An `import` or `export` under `lib/` whose URI goes through `..`, also the URI of a conditional import or export. The diagnostic sits on the URI string and gives the `package:` form of the target as its correction when the target is under `lib/`. | Replaces the URI with the `package:` form |
 | `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`, or `Navigate through the project router.` without one. The rule works without the `avoid_router_bypass` section. | — |
+| `avoid_silent_catch` | A `catch` clause whose exception parameter is named only with underscores (`_`, `__`), with a block that has no statement and no comment inside its braces. The diagnostic sits on the `catch` keyword. An empty `catch (e) {}` is left to `empty_catches` of `flutter_lints`. | — |
 | `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
 | `const_from_environment` | A call of `String.fromEnvironment`, `int.fromEnvironment`, `bool.fromEnvironment` or `bool.hasEnvironment` (`dart:core`) that is not `const` and not in a constant context. The diagnostic sits on the constructor name. The quick fix adds `const` before the call when its arguments are constants. | Adds `const` |
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
@@ -376,6 +377,28 @@ enabled and has no quick fix: a rename touches every place that creates the even
 
 **Exceptions.** `codestyle_lints: disable: [avoid_on_prefixed_event]` switches the rule off, and a single line is excluded
 with `// ignore: codestyle_lints/avoid_on_prefixed_event`.
+
+### avoid_silent_catch
+
+An empty `catch` must not swallow an error silently. The rule reports the `catch` keyword of a catch clause whose exception
+parameter is named only with underscores, and whose block has no statement and no comment inside its braces:
+
+```dart
+void f() {
+  try {
+    int.parse('x');
+  } catch (_) {} // reported: log the error or explain why it is ignored
+}
+```
+
+A comment inside the braces (`catch (_) { // invalid input is ignored by design }`) or a statement in the block clears
+the warning; the stack trace parameter does not change the result, and a comment above `catch` or after `}` does not count.
+The rule covers `on FormatException catch (_) {}` too. `empty_catches` of `flutter_lints` covers `catch (e) {}`, and
+`on FormatException {}` without `catch` is not reported. The rule has no quick fix: the author chooses between logging the
+error and explaining it. The warning is `Try logging it with warn(...), or explain why inside the block.`
+
+**Exceptions.** `codestyle_lints: disable: [avoid_silent_catch]` switches the rule off, and a single line is excluded with
+`// ignore: codestyle_lints/avoid_silent_catch`.
 
 ## Adding a rule
 

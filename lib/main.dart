@@ -9,6 +9,7 @@ import 'src/rules/avoid_dto_in_interactor_api.dart';
 import 'src/rules/avoid_on_prefixed_event.dart';
 import 'src/rules/avoid_parent_relative_import.dart';
 import 'src/rules/avoid_router_bypass.dart';
+import 'src/rules/avoid_silent_catch.dart';
 import 'src/rules/avoid_unchecked_route_extra.dart';
 import 'src/rules/const_from_environment.dart';
 import 'src/rules/import_boundaries.dart';
@@ -34,6 +35,7 @@ class CodestyleLintsPlugin extends Plugin {
     registry.registerWarningRule(AvoidOnPrefixedEvent());
     registry.registerWarningRule(AvoidParentRelativeImport());
     registry.registerWarningRule(AvoidRouterBypass());
+    registry.registerWarningRule(AvoidSilentCatch());
     registry.registerWarningRule(AvoidUncheckedRouteExtra());
     registry.registerWarningRule(ConstFromEnvironment());
     registry.registerWarningRule(ImportBoundaries());

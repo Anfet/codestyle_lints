@@ -638,3 +638,58 @@ jobs:
           if ! grep -Fq 'No issues found!' "$log"; then
             fail 'The corrected event sample still has diagnostics.'
           fi
+
+      - name: Check that the plugin reports an empty catch with an underscore and accepts a comment
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          analyze() {
+            dart analyze >"$log" 2>&1 || true
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if grep -Eq '(^| )error - ' "$log"; then
+              fail 'The consumer analysis reported an error unrelated to the plugin check.'
+            fi
+          }
+
+          # An empty catch with an underscore parameter: the plugin must report the catch keyword, and dart analyze may still succeed.
+          cat > lib/sample_silent_catch.dart <<'EOF'
+          void sampleSilentCatch() {
+            try {
+              int.parse('x');
+            } catch (_) {}
+          }
+          EOF
+          analyze
+          if ! grep -Eq 'warning - lib[/\\]sample_silent_catch\.dart:[0-9]+:[0-9]+ - .* - avoid_silent_catch$' "$log"; then
+            fail 'The codestyle_lints plugin did not report avoid_silent_catch; the plugin is not loaded.'
+          fi
+          if ! grep -Fq "Try logging it with warn(...), or explain why inside the block." "$log"; then
+            fail 'The plugin did not suggest logging the error or explaining it inside the block.'
+          fi
+
+          # The same catch with a comment inside the braces: the same file must analyze clean.
+          cat > lib/sample_silent_catch.dart <<'EOF'
+          void sampleSilentCatch() {
+            try {
+              int.parse('x');
+            } catch (_) {
+              // invalid input is ignored by design
+            }
+          }
+          EOF
+          analyze
+          if ! grep -Fq 'No issues found!' "$log"; then
+            fail 'The commented catch sample still has diagnostics.'
+          fi
