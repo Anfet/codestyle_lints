@@ -15,7 +15,6 @@ import 'src/rules/avoid_router_bypass.dart';
 import 'src/rules/avoid_silent_catch.dart';
 import 'src/rules/avoid_unchecked_route_extra.dart';
 import 'src/rules/const_from_environment.dart';
-import 'src/rules/duplicate_widget_key.dart';
 import 'src/rules/icon_button_without_tooltip.dart';
 import 'src/rules/import_boundaries.dart';
 import 'src/rules/index_widget_key.dart';
@@ -51,7 +50,6 @@ class CodestyleLintsPlugin extends Plugin {
     registry.registerWarningRule(AvoidSilentCatch());
     registry.registerWarningRule(AvoidUncheckedRouteExtra());
     registry.registerWarningRule(ConstFromEnvironment());
-    registry.registerWarningRule(DuplicateWidgetKey());
     registry.registerWarningRule(IconButtonWithoutTooltip());
     registry.registerWarningRule(ImportBoundaries());
     registry.registerWarningRule(IndexWidgetKey());

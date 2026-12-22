@@ -37,8 +37,8 @@ codestyle_lints:
 ```
 
 The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string`, `avoid_raw_color`,
-`prefer_edge_insets_symmetric_or_only` and the UI handle rules `missing_widget_key`, `widget_key_format`, `index_widget_key`,
-`icon_button_without_tooltip` and `duplicate_widget_key` (see "UI handles").
+`prefer_edge_insets_symmetric_or_only` and the UI handle rules `missing_widget_key`, `widget_key_format`, `index_widget_key`
+and `icon_button_without_tooltip` (see "UI handles").
 
 ### Disabling a rule for a project
 
@@ -77,7 +77,6 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_silent_catch` | A `catch` clause whose exception parameter is named only with underscores (`_`, `__`), with a block that has no statement and no comment inside its braces. The diagnostic sits on the `catch` keyword. An empty `catch (e) {}` is left to `empty_catches` of `flutter_lints`. | — |
 | `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
 | `const_from_environment` | A call of `String.fromEnvironment`, `int.fromEnvironment`, `bool.fromEnvironment` or `bool.hasEnvironment` (`dart:core`) that is not `const` and not in a constant context. The diagnostic sits on the constructor name. The quick fix adds `const` before the call when its arguments are constants. | Adds `const` |
-| `duplicate_widget_key` | Advice, opt-in. The second and each following `Key` or `ValueKey` with the same plain string literal in one file. The diagnostic sits on the literal and names the key. | — |
 | `icon_button_without_tooltip` | Advice, opt-in. A creation of `IconButton` (`package:flutter` or `package:material_ui`, any constructor) without `tooltip:`. The diagnostic sits on the class name. | — |
 | `index_widget_key` | Advice, opt-in. A `Key`, `ValueKey` or `ObjectKey` whose value uses the `index` of an item builder of `ListView`, `GridView`, `PageView` or `SliverChildBuilderDelegate`. The diagnostic sits on the key creation. | — |
 | `missing_widget_key` | Advice, opt-in. A creation without `key:` of an interactive control of `package:flutter` or `package:material_ui`, or of a project class listed under `ui_handles: widgets:`. The diagnostic sits on the class name and names it. | — |
@@ -544,12 +543,12 @@ without four sides, and generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`,
 ### UI handles
 
 Tests and Flutter Driver find an interactive control by a stable handle: a `ValueKey<String>` named `<screen>_<element>`,
-an item key built from the item id, and a `tooltip` on an icon-only button. Five advice rules check these handles. Each is
+an item key built from the item id, and a `tooltip` on an icon-only button. Four advice rules check these handles. Each is
 switched on by its own name, so a project takes the ones it needs:
 
 ```yaml
 codestyle_lints:
-  enable: [missing_widget_key, widget_key_format, index_widget_key, icon_button_without_tooltip, duplicate_widget_key]
+  enable: [missing_widget_key, widget_key_format, index_widget_key, icon_button_without_tooltip]
   ui_handles:
     widgets: [AppButton, AppIconButton] # optional: the project's UI kit controls
 ```
@@ -598,11 +597,12 @@ of a `Semantics` with a `label`, is labeled by that parent and is not reported. 
 translated. The message is `The 'IconButton' has no tooltip.`, the correction is
 `Try a 'tooltip' that names the action; it labels the button for accessibility and UI checks.`
 
-**`duplicate_widget_key`.** Keys are compared within one file by the value of a plain literal in `Key` or `ValueKey`;
-interpolated strings and keys from constants are not compared, and neither are keys of different files. The message is
-`The widget key '<key>' is already used in this file.`, the correction is `Try a key that names this widget only.`
+**A repeated key is not checked.** Variants of one element that never show together (the branches of an `if`, an early
+`return`, a wide and a narrow layout) share a key on purpose, so a UI check finds the element in either variant. Two
+siblings with one key in a `children` list fail at the first build with Flutter's `Duplicate keys found` assertion; a
+repeat in subtrees that are not siblings is not found by static analysis.
 
-None of the five rules reports generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header). One
+None of the four rules reports generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header). One
 place is excluded with `// ignore: codestyle_lints/<rule>`.
 
 ## Adding a rule

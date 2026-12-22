@@ -870,7 +870,7 @@ jobs:
             fi
           }
 
-          rules='missing_widget_key widget_key_format index_widget_key icon_button_without_tooltip duplicate_widget_key'
+          rules='missing_widget_key widget_key_format index_widget_key icon_button_without_tooltip'
 
           cat > lib/sample_ui_handles.dart <<'EOF'
           import 'package:flutter/material.dart';

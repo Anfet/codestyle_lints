@@ -11,8 +11,7 @@
   words (or whose prefix before an interpolation does not end with `_`), `index_widget_key` for a key that uses the
   `index` of an item builder of `ListView`, `GridView`, `PageView` or `SliverChildBuilderDelegate`,
   `icon_button_without_tooltip` for an `IconButton` without `tooltip:` (the `child` of a `Tooltip`, or of a `Semantics` with
-  a `label`, is labeled by its parent and not reported), and `duplicate_widget_key` for the second and
-  following equal literal keys of a file. The new `codestyle_lints: ui_handles: widgets:` section lists the project's UI
+  a `label`, is labeled by its parent and not reported). A repeated key is not checked. The new `codestyle_lints: ui_handles: widgets:` section lists the project's UI
   kit controls for `missing_widget_key`; the controls inside a listed class are not reported. Generated code is not reported.
 - `avoid_asset_path_string` advice (info), off until the project lists it under `codestyle_lints: enable:`: a string under
   `lib/` that starts with `assets/`, also an interpolated one, is reported with the advice to use the generated `Assets`

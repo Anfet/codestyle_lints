@@ -1,7 +1,6 @@
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer_testing/src/analysis_rule/pub_package_resolution.dart' show ExpectedDiagnostic; // ignore: implementation_imports
 import 'package:analyzer_testing/utilities/utilities.dart' show analysisOptionsContent;
-import 'package:codestyle_lints/src/rules/duplicate_widget_key.dart';
 import 'package:codestyle_lints/src/rules/icon_button_without_tooltip.dart';
 import 'package:codestyle_lints/src/rules/index_widget_key.dart';
 import 'package:codestyle_lints/src/rules/missing_widget_key.dart';
@@ -16,7 +15,6 @@ void main() {
     defineReflectiveTests(WidgetKeyFormatTest);
     defineReflectiveTests(IndexWidgetKeyTest);
     defineReflectiveTests(IconButtonWithoutTooltipTest);
-    defineReflectiveTests(DuplicateWidgetKeyTest);
   });
 }
 
@@ -33,6 +31,9 @@ class Plan {
 }
 
 ''';
+
+/// The UI handle advice rules, as a project lists them under `codestyle_lints: enable:`.
+const _uiHandleRules = 'missing_widget_key, widget_key_format, index_widget_key, icon_button_without_tooltip';
 
 /// A test of one UI handle advice: the rule is enabled through `codestyle_lints: enable:`, and [sample] is code that the
 /// rule reports once at [sampleFragment], used by the shared checks of the enable key and of generated code.
@@ -103,6 +104,16 @@ class IconButton extends Widget {
 
   Future<void> test_file_with_generated_header_is_not_reported() async {
     await assertNoDiagnostics('// GENERATED CODE - DO NOT MODIFY BY HAND\n$_header$sample');
+  }
+
+  Future<void> test_repeated_key_with_all_rules_enabled_is_not_reported() async {
+    newFile(analysisOptionsPath, '${analysisOptionsContent(rules: [rule.name])}codestyle_lints:\n  enable: [$_uiHandleRules]\n');
+    await assertNotReported('''
+final buttons = [
+  ElevatedButton(key: ValueKey('plans_buy'), onPressed: buy, child: Text('Buy')),
+  IconButton(key: ValueKey('plans_buy'), icon: Icon(Icons.close), onPressed: buy, tooltip: 'Buy'),
+];
+''');
   }
 }
 
@@ -395,39 +406,5 @@ final buttons = [
 
   Future<void> test_other_icon_controls_are_not_reported() async {
     await assertNotReported('final button = FloatingActionButton(onPressed: buy, child: Icon(Icons.close));\n');
-  }
-}
-
-@reflectiveTest
-class DuplicateWidgetKeyTest extends _UiHandleRuleTest {
-  @override
-  AnalysisRule createRule() => DuplicateWidgetKey();
-
-  @override
-  String get sample => "final keys = [ValueKey('plans_buy'), ValueKey('plans_buy')];\n";
-
-  @override
-  String get sampleFragment => "'plans_buy'";
-
-  @override
-  int sampleOffset(String source) => source.lastIndexOf(sampleFragment);
-
-  Future<void> test_second_and_following_literals_are_reported_with_the_key() async {
-    const literal = "'plans_buy'";
-    final source = "${_header}final keys = [ValueKey('plans_buy'), Key('plans_buy'), const ValueKey<String>('plans_buy')];\n";
-    final first = source.indexOf(literal);
-    final second = source.indexOf(literal, first + 1);
-    final third = source.indexOf(literal, second + 1);
-    await assertDiagnostics(source, [
-      lint(second, literal.length, messageContainsAll: [literal]),
-      lint(third, literal.length, messageContainsAll: [literal]),
-    ]);
-  }
-
-  Future<void> test_different_and_interpolated_keys_are_not_reported() async {
-    await assertNotReported(r'''
-final plan = Plan();
-final keys = [ValueKey('plans_buy'), ValueKey('plans_close'), ValueKey('plan_tile_${plan.id}'), ValueKey('plan_tile_${plan.id}')];
-''');
   }
 }
