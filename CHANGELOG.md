@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- `codestyle_lints: ignore_tests: true` leaves the files under `test/`, `integration_test/` and `test_driver/` unchecked by every rule of the plugin.
+- No rule of the plugin reports a file under `test/`, `integration_test/` or `test_driver/` any more. `codestyle_lints: ignore_tests: false` checks them again.
 
 ## 0.1.0
 

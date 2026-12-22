@@ -159,11 +159,11 @@ List<String>? _patterns(Object? value) {
 /// The folders of a package whose files `ignore_tests: true` leaves unchecked.
 const _testFolders = ['test/', 'integration_test/', 'test_driver/'];
 
-/// Whether the options text [source] sets `codestyle_lints: ignore_tests: true`. A missing key, broken YAML and a value that is
-/// not a `bool` leave the tests checked.
+/// Whether the project of the options text [source] leaves its tests unchecked: it does unless it sets
+/// `codestyle_lints: ignore_tests: false`.
 bool ignoresTests(String? source) {
   final section = _section(source);
-  return section is YamlMap && section['ignore_tests'] == true;
+  return section is! YamlMap || section['ignore_tests'] != false;
 }
 
 /// Whether the analyzed library is a test of its package and the project leaves tests unchecked.

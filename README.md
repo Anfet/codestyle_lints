@@ -62,15 +62,15 @@ settings reads them from a subsection of the same key named after the rule: see 
 To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on the line above, or
 `// ignore_for_file: avoid_context_kit_alias` at the top of the file.
 
-### Leaving tests unchecked
+### Tests are not checked
+
+No rule of the plugin, warning or advice, reports a file under `test/`, `integration_test/` or `test_driver/` of the
+package. A project checks them with:
 
 ```yaml
 codestyle_lints:
-  ignore_tests: true
+  ignore_tests: false
 ```
-
-With this key no rule of the plugin, warning or advice, reports a file under `test/`, `integration_test/` or
-`test_driver/` of the package. The default is `false`. The key is read the same way as `disable` above.
 
 ## Rules
 
