@@ -391,11 +391,12 @@ void f() {
 }
 ```
 
-A comment inside the braces (`catch (_) { // invalid input is ignored by design }`) or a statement in the block clears
+A comment inside the braces (`catch (_) { /* invalid input is ignored by design */ }`) or a statement in the block clears
 the warning; the stack trace parameter does not change the result, and a comment above `catch` or after `}` does not count.
 The rule covers `on FormatException catch (_) {}` too. `empty_catches` of `flutter_lints` covers `catch (e) {}`, and
 `on FormatException {}` without `catch` is not reported. The rule has no quick fix: the author chooses between logging the
-error and explaining it. The warning is `Try logging it with warn(...), or explain why inside the block.`
+error and explaining it. The warning says `Don't swallow an error in an empty catch.` and its correction is
+`Try logging it with warn(...), or explain why inside the block.`
 
 **Exceptions.** `codestyle_lints: disable: [avoid_silent_catch]` switches the rule off, and a single line is excluded with
 `// ignore: codestyle_lints/avoid_silent_catch`.

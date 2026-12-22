@@ -7,8 +7,8 @@
 - `avoid_silent_catch` warning for a `catch` clause whose exception parameter is named only with underscores (`_`, `__`) and
   whose block has no statement and no comment inside the braces; the diagnostic sits on the `catch` keyword and suggests
   logging the error or explaining it inside the block. A named parameter (`catch (e) {}`) is left to `empty_catches`, and a
-  comment inside the braces, a statement, a comment above `catch` or after `}` is handled as the README describes. The rule
-  has no quick fix; the rule works as soon as the plugin is enabled, and `disable` switches it off.
+  comment inside the braces or a statement clears the warning, while a comment above `catch` or after `}` does not. The rule
+  has no quick fix, works as soon as the plugin is enabled, and `disable` switches it off.
 - `avoid_on_prefixed_event` warning for a class whose name starts with `On` and an uppercase letter, when `BlocEvent` of
   `flutter_commons` is among its supertypes; the diagnostic sits on the class name and suggests naming the action itself.
   `OnInit` of `flutter_commons`, a class without `BlocEvent`, a `BlocEvent` of another package, and names such as `Online`
