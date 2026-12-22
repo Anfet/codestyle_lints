@@ -12,7 +12,7 @@ plugins:
   codestyle_lints:
     git:
       url: https://github.com/Anfet/codestyle_lints.git
-      ref: v0.1.0
+      ref: v0.1.1
 ```
 
 `ref` names a release tag; `ref: dev` follows the development branch.
