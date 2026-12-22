@@ -480,6 +480,10 @@ SvgIcon(Assets.vector.close); // the replacement
 
 A project without FlutterGen does not enable the rule; the plugin does not detect FlutterGen by itself.
 
+The rule does not read the generated class, so a path that `Assets` does not list is reported too: a font declared only
+under `fonts:`, a file added after the last generation, a path to a file that does not exist. Regenerate the class, declare
+the file under `assets:`, fix the path, or ignore the line.
+
 **What is not reported.**
 
 - A plain literal that names a folder: its last segment has no `.`, such as `'assets/translations'`, the `path:` of
