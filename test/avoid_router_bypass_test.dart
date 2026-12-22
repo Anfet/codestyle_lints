@@ -415,7 +415,7 @@ codestyle_lints:
   Future<void> test_a_file_outside_every_allow_pattern_is_reported() async {
     _writeOptions(_section);
     const body = 'void pop(BuildContext context) => Navigator.of(context).pop();\n';
-    for (final path in ['lib/ui/billing/billing_screen.dart', 'lib/routing_extra/x.dart', 'test/mock/x.dart']) {
+    for (final path in ['lib/ui/billing/billing_screen.dart', 'lib/routing_extra/x.dart', 'bin/mock/x.dart']) {
       await _check(path, body, [_Expect('Navigator', 'Navigator.of(context).pop()', 'pop', _hint)]);
     }
   }

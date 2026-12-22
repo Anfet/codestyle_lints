@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- No rule of the plugin reports a file under `test/`, `integration_test/` or `test_driver/` any more. `codestyle_lints: ignore_tests: false` checks them again.
+
 ## 0.1.0
 
 ### Analyzer plugin

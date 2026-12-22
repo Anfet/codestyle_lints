@@ -39,6 +39,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        # The consumer clones this checkout as a git dependency; a shallow pull request merge commit has no readable parents.
+        with:
+          fetch-depth: 0
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -52,6 +55,8 @@ jobs:
         run: |
           set -euo pipefail
           consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          # A pull request checks out a merge commit that no branch holds, and a clone of the checkout takes branches only.
+          git -C "$GITHUB_WORKSPACE" branch -f consumer-under-test HEAD
           flutter create --platforms=web "$consumer"
           cd "$consumer"
           flutter pub add go_router

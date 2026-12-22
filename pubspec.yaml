@@ -1,6 +1,6 @@
 name: codestyle_lints
 description: Analyzer plugin with project code style rules for projects built on flutter_commons.
-version: 0.1.0
+version: 0.1.1
 publish_to: 'none'
 repository: https://github.com/Anfet/codestyle_lints
 

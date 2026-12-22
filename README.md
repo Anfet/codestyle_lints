@@ -12,7 +12,7 @@ plugins:
   codestyle_lints:
     git:
       url: https://github.com/Anfet/codestyle_lints.git
-      ref: v0.1.0
+      ref: v0.1.1
 ```
 
 `ref` names a release tag; `ref: dev` follows the development branch.
@@ -61,6 +61,16 @@ settings reads them from a subsection of the same key named after the rule: see 
 
 To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on the line above, or
 `// ignore_for_file: avoid_context_kit_alias` at the top of the file.
+
+### Tests are not checked
+
+No rule of the plugin, warning or advice, reports a file under `test/`, `integration_test/` or `test_driver/` of the
+package. A project checks them with:
+
+```yaml
+codestyle_lints:
+  ignore_tests: false
+```
 
 ## Rules
 
