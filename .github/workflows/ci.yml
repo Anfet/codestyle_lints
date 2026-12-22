@@ -909,3 +909,66 @@ jobs:
 
           cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
           rm lib/sample_ui_handles.dart
+
+      - name: Check that the plugin advises on the member order only when the project enables the rule
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          # Advice alone must not fail dart analyze, so its exit code is checked.
+          analyze() {
+            local status=0
+            dart analyze >"$log" 2>&1 || status=$?
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if [ "$status" != 0 ]; then
+              fail "dart analyze failed with code $status on a consumer that has advice only."
+            fi
+          }
+
+          cat > lib/sample_member_order.dart <<'EOF'
+          import 'package:flutter/widgets.dart';
+
+          class SampleScreen extends StatefulWidget {
+            const SampleScreen({super.key});
+
+            @override
+            State<SampleScreen> createState() => _SampleScreenState();
+          }
+
+          class _SampleScreenState extends State<SampleScreen> {
+            final _controller = ScrollController();
+
+            @override
+            Widget build(BuildContext context) => ListView(controller: _controller);
+          }
+          EOF
+
+          # Without the enable key the rule is silent, also for the State of the flutter create template.
+          analyze
+          if grep -Fq ' - member_order' "$log"; then
+            fail 'The plugin reported member_order without the enable key.'
+          fi
+
+          cp analysis_options.yaml "$RUNNER_TEMP/analysis_options.backup.yaml"
+          sed -i 's/^codestyle_lints:$/codestyle_lints:\n  enable: [member_order]/' analysis_options.yaml
+          analyze
+          if ! grep -Eq 'info - lib[/\\]sample_member_order\.dart:[0-9]+:[0-9]+ - .* - member_order$' "$log"; then
+            fail 'The codestyle_lints plugin did not report member_order with the enable key.'
+          fi
+          if ! grep -Fq "'build' (build) should come before fields." "$log"; then
+            fail 'The plugin did not name the member out of order.'
+          fi
+
+          cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
+          rm lib/sample_member_order.dart

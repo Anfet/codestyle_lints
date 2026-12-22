@@ -18,6 +18,7 @@ import 'src/rules/const_from_environment.dart';
 import 'src/rules/icon_button_without_tooltip.dart';
 import 'src/rules/import_boundaries.dart';
 import 'src/rules/index_widget_key.dart';
+import 'src/rules/member_order.dart';
 import 'src/rules/missing_widget_key.dart';
 import 'src/rules/prefer_edge_insets_symmetric_or_only.dart';
 import 'src/rules/specify_row_column_axes.dart';
@@ -53,6 +54,7 @@ class CodestyleLintsPlugin extends Plugin {
     registry.registerWarningRule(IconButtonWithoutTooltip());
     registry.registerWarningRule(ImportBoundaries());
     registry.registerWarningRule(IndexWidgetKey());
+    registry.registerWarningRule(MemberOrder());
     registry.registerWarningRule(MissingWidgetKey());
     registry.registerWarningRule(PreferEdgeInsetsSymmetricOrOnly());
     registry.registerWarningRule(SpecifyRowColumnAxes());

@@ -17,6 +17,8 @@ import 'package:test/test.dart';
 /// `pageBuilder` and `redirect` arguments and the `extra` getter of `GoRouterState` are what `avoid_unchecked_route_extra`
 /// inspects. `require` of `flutter_commons` is the top-level function that throws without an object; `BlocEvent`,
 /// `BlocState` and `OnInit` of `flutter_commons` are the Bloc types that `avoid_on_prefixed_event` inspects.
+/// `StatefulWidget` and the `bloc` package (`BlocBase`, `Bloc` with `on<E>`, `Cubit`)
+/// are what `member_order` ranks.
 /// `debugPrint` is a top-level function-typed
 /// variable of `package:flutter` (`foundation.dart`, re-exported by `material.dart`), and `log_stub`
 /// has a `debugPrint` function of its own. `Colors` with its `MaterialColor` and `CupertinoColors` are the palettes that
@@ -72,6 +74,10 @@ class NavigatorState {
   Future<T?> push<T extends Object?>(Route<T> route) => Future.value();
 
   void popUntil(bool Function(Route<Object?> route) predicate) {}
+}
+
+abstract class StatefulWidget extends Widget {
+  State createState();
 }
 
 abstract class State<T> {
@@ -365,6 +371,25 @@ abstract class BlocState {}
 class OnInit implements BlocEvent {}
 
 const codestyleRouter = Object();
+''');
+    newPackage('bloc').addFile('lib/bloc.dart', r'''
+typedef Emitter<S> = void Function(S state);
+
+abstract class BlocBase<S> {
+  BlocBase(S state);
+
+  Future<void> close() async {}
+}
+
+abstract class Bloc<E, S> extends BlocBase<S> {
+  Bloc(super.state);
+
+  void on<T extends E>(void Function(T event, Emitter<S> emit) handler, {Object? transformer}) {}
+}
+
+abstract class Cubit<S> extends BlocBase<S> {
+  Cubit(super.state);
+}
 ''');
     newPackage('log_stub').addFile('lib/log.dart', r'''
 void debugPrint(String message) {}

@@ -37,7 +37,7 @@ codestyle_lints:
 ```
 
 The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string`, `avoid_raw_color`,
-`prefer_edge_insets_symmetric_or_only` and the UI handle rules `missing_widget_key`, `widget_key_format`, `index_widget_key`
+`member_order`, `prefer_edge_insets_symmetric_or_only` and the UI handle rules `missing_widget_key`, `widget_key_format`, `index_widget_key`
 and `icon_button_without_tooltip` (see "UI handles").
 
 ### Disabling a rule for a project
@@ -79,6 +79,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `const_from_environment` | A call of `String.fromEnvironment`, `int.fromEnvironment`, `bool.fromEnvironment` or `bool.hasEnvironment` (`dart:core`) that is not `const` and not in a constant context. The diagnostic sits on the constructor name. The quick fix adds `const` before the call when its arguments are constants. | Adds `const` |
 | `icon_button_without_tooltip` | Advice, opt-in. A creation of `IconButton` (`package:flutter` or `package:material_ui`, any constructor) without `tooltip:`. The diagnostic sits on the class name. | — |
 | `index_widget_key` | Advice, opt-in. A `Key`, `ValueKey` or `ObjectKey` whose value uses the `index` of an item builder of `ListView`, `GridView`, `PageView` or `SliverChildBuilderDelegate`. The diagnostic sits on the key creation. | — |
+| `member_order` | Advice, opt-in. The first member of a widget, a `State` or a Bloc that stands below a member of a later rank in the code style order. The diagnostic sits on the member name, once per class. | — |
 | `missing_widget_key` | Advice, opt-in. A creation without `key:` of an interactive control of `package:flutter` or `package:material_ui`, or of a project class listed under `ui_handles: widgets:`. The diagnostic sits on the class name and names it. | — |
 | `prefer_edge_insets_symmetric_or_only` | Advice, opt-in. A creation of `EdgeInsets.fromLTRB` of `package:flutter` with four positional sides. The diagnostic sits on the name `fromLTRB`, and the correction is the shorthand that the sides allow: `zero`, `all`, `symmetric` or `only`. | Replaces the creation with that shorthand; `const` is kept, except before `zero`. |
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
@@ -539,6 +540,54 @@ The message is `Prefer 'EdgeInsets.symmetric' or 'EdgeInsets.only' over 'EdgeIns
 
 It does not report `EdgeInsetsDirectional.fromSTEB`, `EdgeInsets.fromViewPadding`, a creation with named arguments or
 without four sides, and generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header).
+
+### member_order
+
+The code style orders the members of a widget and a Bloc for top-down reading: what the class takes and shows first, its
+fields last. With `enable: [member_order]` the rule ranks each member and reports the first one that stands below a member
+of a higher rank:
+
+| Rank | Widget (`StatelessWidget`, `StatefulWidget`, `State`) | Bloc / Cubit (`BlocBase` of `package:bloc`) |
+| --- | --- | --- |
+| 1 | constructors; `final` instance fields of the widget class (its input) | constructors |
+| 2 | `build`, `buildContent`, `createState` | `onInit`, `onClose` |
+| 3 | `_buildXxx` | event handlers: a method passed to `on<X>(...)` in a constructor |
+| 4 | lifecycle: `initState`, `didChangeDependencies`, `didUpdateWidget`, `activate`, `deactivate`, `dispose`, `reassemble` | — |
+| 5 | handlers: methods named `_on…` or `on…` | — |
+| 6 | other methods | other methods, `close` included |
+| 7 | fields of a `State`, getters, setters, `static` members and constants | fields, getters, setters, `static` members |
+
+```dart
+class _PlansScreenState extends State<PlansScreen> {
+  final _controller = ScrollController();
+
+  @override
+  Widget build(BuildContext context) => ListView(controller: _controller); // member_order on build
+}
+```
+
+The message is `'<member>' (<category>) should come before <category of the member above>.`, for example
+`'build' (build) should come before fields.`; the correction gives the whole order for the kind of class:
+`Try ordering members: constructor and input fields, build, _buildXxx, lifecycle, handlers, other methods, State fields, getters and static members.`
+for a widget and
+`Try ordering members: constructor, onInit and onClose, on<Event> handlers, other methods, fields, getters and static members.`
+for a Bloc.
+
+**A `_buildXxx` method and its handler may stay together.** A handler (rank 5) right after a `_buildXxx` method counts as
+rank 3, so `build`, `_buildList`, `_onItemTap`, `_buildFooter`, `initState` is not reported. Only the one handler right
+after the method joins it.
+
+**Not checked:**
+
+- the order of the `_buildXxx` methods among themselves, such as their order of appearance in `build`: that needs a match
+  of the calls and gives noise;
+- that `onInit` is the first of the Bloc handlers: `bloc_on_init_not_first` of `flutter_commons_lints` checks it, here
+  `onInit` and `onClose` share rank 2;
+- a class that is neither a widget, a `State` nor a Bloc (models, interactors, Bloc states), and generated code (`.g.dart`,
+  `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header).
+
+A class with a primary constructor declares it in the header, which counts as rank 1, so its body starts at rank 2. The
+rule reports existing code too, so a project sees it in the files it changes and does not reorder untouched classes.
 
 ### UI handles
 

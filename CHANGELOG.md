@@ -4,6 +4,11 @@
 
 ### Analyzer plugin
 
+- `member_order` advice (info), off until the project lists it under `codestyle_lints: enable:`: the members of a widget
+  (`StatelessWidget`, `StatefulWidget`, `State`) or a Bloc or Cubit (`BlocBase` of `package:bloc`) get a rank by the code
+  style order, and the first member that stands below a higher rank is reported once per class with the expected order.
+  A handler right after a `_buildXxx` method counts as that method. The order of the `_buildXxx` methods among themselves,
+  other classes and generated code are not checked.
 - UI handle advice (info), each rule off until the project lists it under `codestyle_lints: enable:`:
   `missing_widget_key` for an interactive control of Flutter or `material_ui` without `key:` (buttons, `IconButton`,
   `FloatingActionButton`, text fields, `Checkbox`, `Switch`, `Radio`, and `ListTile`, `InkWell`, `GestureDetector` with
