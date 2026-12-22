@@ -4,6 +4,10 @@
 
 ### Analyzer plugin
 
+- `avoid_on_prefixed_event` warning for a class whose name starts with `On` and an uppercase letter, when `BlocEvent` of
+  `flutter_commons` is among its supertypes; the diagnostic sits on the class name and suggests naming the action itself.
+  `OnInit` of `flutter_commons`, a class without `BlocEvent`, a `BlocEvent` of another package, and names such as `Online`
+  or `Once` are not reported. The rule works as soon as the plugin is enabled; `disable` switches it off.
 - `avoid_parent_relative_import` warning for an `import` or `export` under `lib/` whose URI goes through `..`, also the URI
   of a conditional import or export; the diagnostic sits on the URI string. The correction names the `package:` form of
   the target (the package name from `pubspec.yaml`), and the quick fix "Import with 'package:'" replaces the URI with it.

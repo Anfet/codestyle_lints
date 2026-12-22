@@ -572,3 +572,69 @@ jobs:
           if ! grep -Fq 'No issues found!' "$log"; then
             fail 'The corrected fromEnvironment sample still has diagnostics.'
           fi
+
+      - name: Check that the plugin reports an On-prefixed Bloc event and accepts an action name
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          stub="$RUNNER_TEMP/flutter_commons_stub"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          analyze() {
+            dart analyze >"$log" 2>&1 || true
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if grep -Eq '(^| )error - ' "$log"; then
+              fail 'The consumer analysis reported an error unrelated to the plugin check.'
+            fi
+          }
+
+          # The rule needs BlocEvent of flutter_commons: a path stub of that package provides it to the consumer.
+          mkdir -p "$stub/lib"
+          cat > "$stub/pubspec.yaml" <<'EOF'
+          name: flutter_commons
+          environment:
+            sdk: ">=3.0.0 <4.0.0"
+          EOF
+          cat > "$stub/lib/flutter_commons.dart" <<'EOF'
+          abstract class BlocEvent {}
+          EOF
+          flutter pub add "flutter_commons:{\"path\": \"$stub\"}"
+
+          # An event named with On and an action: the plugin must report the name, and dart analyze may still succeed.
+          cat > lib/sample_on_prefixed_event.dart <<'EOF'
+          import 'package:flutter_commons/flutter_commons.dart';
+
+          abstract class SampleEvents implements BlocEvent {}
+
+          class OnSampleTapped extends SampleEvents {}
+          EOF
+          analyze
+          if ! grep -Eq 'warning - lib[/\\]sample_on_prefixed_event\.dart:[0-9]+:[0-9]+ - .* - avoid_on_prefixed_event$' "$log"; then
+            fail 'The codestyle_lints plugin did not report avoid_on_prefixed_event; the plugin is not loaded.'
+          fi
+          if ! grep -Fq "Try naming the action itself, such as 'ShopTapped'; only the shared OnInit starts with 'On'." "$log"; then
+            fail 'The plugin did not suggest naming the action itself.'
+          fi
+
+          # The event named by its action: the same file must analyze clean.
+          cat > lib/sample_on_prefixed_event.dart <<'EOF'
+          import 'package:flutter_commons/flutter_commons.dart';
+
+          abstract class SampleEvents implements BlocEvent {}
+
+          class SampleTapped extends SampleEvents {}
+          EOF
+          analyze
+          if ! grep -Fq 'No issues found!' "$log"; then
+            fail 'The corrected event sample still has diagnostics.'
+          fi

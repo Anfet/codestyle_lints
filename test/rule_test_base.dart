@@ -15,7 +15,8 @@ import 'package:test/test.dart';
 /// `go_router` package (`GoRouter`, its `BuildContext` extension and `StatefulNavigationShell`) have the navigation
 /// methods and state queries that `avoid_router_bypass` tells apart. The `go_router` `GoRoute` with its `builder`,
 /// `pageBuilder` and `redirect` arguments and the `extra` getter of `GoRouterState` are what `avoid_unchecked_route_extra`
-/// inspects. `require` of `flutter_commons` is the top-level function that throws without an object.
+/// inspects. `require` of `flutter_commons` is the top-level function that throws without an object; `BlocEvent`,
+/// `BlocState` and `OnInit` of `flutter_commons` are the Bloc types that `avoid_on_prefixed_event` inspects.
 /// `debugPrint` is a top-level function-typed
 /// variable of `package:flutter` (`foundation.dart`, re-exported by `material.dart`), and `log_stub`
 /// has a `debugPrint` function of its own.
@@ -173,6 +174,12 @@ class StatefulNavigationShell {
 ''');
     newPackage('flutter_commons').addFile('lib/flutter_commons.dart', r'''
 T require<T>(T? obj) => obj as T;
+
+abstract class BlocEvent {}
+
+abstract class BlocState {}
+
+class OnInit implements BlocEvent {}
 ''');
     newPackage('log_stub').addFile('lib/log.dart', r'''
 void debugPrint(String message) {}

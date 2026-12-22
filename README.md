@@ -53,6 +53,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_context_kit_alias` | A local variable whose initializer is `context.kit`, where `context` is a `BuildContext` and `kit` is a getter of an extension on `BuildContext`. The diagnostic sits on the variable name. | — |
 | `avoid_debug_print` | A call of Flutter's `debugPrint` (`package:flutter`, imported directly or through a prefix). The diagnostic sits on the name `debugPrint` in the call. | — |
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
+| `avoid_on_prefixed_event` | A class whose name starts with `On` and an uppercase letter and that has `BlocEvent` of `flutter_commons` among its supertypes. The diagnostic sits on the class name. `OnInit` of `flutter_commons` is not reported. | — |
 | `avoid_parent_relative_import` | An `import` or `export` under `lib/` whose URI goes through `..`, also the URI of a conditional import or export. The diagnostic sits on the URI string and gives the `package:` form of the target as its correction when the target is under `lib/`. | Replaces the URI with the `package:` form |
 | `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`, or `Navigate through the project router.` without one. The rule works without the `avoid_router_bypass` section. | — |
 | `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
@@ -355,6 +356,24 @@ a default value of a parameter, and an annotation argument. A `fromEnvironment` 
 library is not reported.
 
 **Exceptions.** `codestyle_lints: disable: [const_from_environment]` switches the rule off.
+
+### avoid_on_prefixed_event
+
+A Bloc event names the action, so its class does not start with `On`: `On` is the prefix of the shared `OnInit` only.
+The rule reports the name of a class whose name starts with `On` followed by an uppercase letter, when `BlocEvent` of
+`flutter_commons` is among its supertypes, directly or through a parent event class:
+
+```dart
+abstract class ShopListEvents implements BlocEvent {}
+
+class OnShopTapped extends ShopListEvents {} // reported: name the action, such as ShopTapped
+class ShopTapped extends ShopListEvents {}
+```
+
+The rule does not report `OnInit` of `flutter_commons`, a class without `BlocEvent`, a `BlocEvent` of another package, or
+names such as `Online` and `Once`. A local class named `OnInit` is reported. The rule works as soon as the plugin is
+enabled, with no correction; `disable: [avoid_on_prefixed_event]` switches it off, and a single line is excluded with
+`// ignore: codestyle_lints/avoid_on_prefixed_event`.
 
 ## Adding a rule
 
