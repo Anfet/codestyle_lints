@@ -1,7 +1,8 @@
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:yaml/yaml.dart';
 
-/// Key of the project options section that holds the rules switched off, the import boundaries and the router bypass settings.
+/// Key of the project options section that holds the rules switched off or on, the import boundaries and the router bypass
+/// settings.
 const settingsKey = 'codestyle_lints';
 
 /// The `codestyle_lints` section of the options text [source]; `null` when it is missing or the YAML is broken.
@@ -22,14 +23,20 @@ Object? _section(String? source) {
 /// A missing key, broken YAML or a `disable` value that is not a list yields
 /// no rules. Non-string items are skipped; names that match no rule are kept
 /// and never match anything.
-Set<String> disabledRules(String? source) {
+Set<String> disabledRules(String? source) => _ruleNames(source, 'disable');
+
+/// Rule names listed under `codestyle_lints: enable:` in the options text [source]: the advice rules that a project switches
+/// on. A broken or missing value is read as in [disabledRules].
+Set<String> enabledRules(String? source) => _ruleNames(source, 'enable');
+
+Set<String> _ruleNames(String? source, String key) {
   final section = _section(source);
-  final disabled = section is YamlMap ? section['disable'] : null;
-  if (disabled is! YamlList) {
+  final names = section is YamlMap ? section[key] : null;
+  if (names is! YamlList) {
     return {};
   }
   return {
-    for (final item in disabled)
+    for (final item in names)
       if (item is String) item,
   };
 }
@@ -151,6 +158,9 @@ String? _optionsSource(RuleContext context) {
 
 /// Whether [rule] is switched off by the `analysis_options.yaml` of the package root.
 bool isRuleDisabled(RuleContext context, String rule) => disabledRules(_optionsSource(context)).contains(rule);
+
+/// Whether [rule] is switched on by the `analysis_options.yaml` of the package root.
+bool isRuleEnabled(RuleContext context, String rule) => enabledRules(_optionsSource(context)).contains(rule);
 
 /// The `import_boundaries` map of the `analysis_options.yaml` of the package root.
 List<ImportBoundary> projectImportBoundaries(RuleContext context) => importBoundaries(_optionsSource(context));

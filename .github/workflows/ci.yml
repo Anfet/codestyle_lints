@@ -720,3 +720,54 @@ jobs:
           if ! grep -Fq 'No issues found!' "$log"; then
             fail 'The commented catch sample still has diagnostics.'
           fi
+
+      - name: Check that the plugin advises on a raw color only when the project enables the rule
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          # Advice alone must not fail dart analyze, so its exit code is checked.
+          analyze() {
+            local status=0
+            dart analyze >"$log" 2>&1 || status=$?
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if [ "$status" != 0 ]; then
+              fail "dart analyze failed with code $status on a consumer that has advice only."
+            fi
+          }
+
+          cat > lib/sample_raw_color.dart <<'EOF'
+          import 'package:flutter/material.dart';
+
+          Color sampleRawColor() => Colors.grey;
+          EOF
+
+          # Without the enable key the rule is silent, also for the Colors of the flutter create template.
+          analyze
+          if grep -Fq ' - avoid_raw_color' "$log"; then
+            fail 'The plugin reported avoid_raw_color without the enable key.'
+          fi
+
+          cp analysis_options.yaml "$RUNNER_TEMP/analysis_options.backup.yaml"
+          sed -i 's/^codestyle_lints:$/codestyle_lints:\n  enable: [avoid_raw_color]/' analysis_options.yaml
+          analyze
+          if ! grep -Eq 'info - lib[/\\]sample_raw_color\.dart:[0-9]+:[0-9]+ - .* - avoid_raw_color$' "$log"; then
+            fail 'The codestyle_lints plugin did not report avoid_raw_color with the enable key.'
+          fi
+          if ! grep -Fq 'Try a color of the UI kit (context.kit); in a theme file, ignore the rule for the file.' "$log"; then
+            fail 'The plugin did not suggest a color of the UI kit.'
+          fi
+
+          cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
+          rm lib/sample_raw_color.dart

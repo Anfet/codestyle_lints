@@ -8,6 +8,7 @@ import 'src/rules/avoid_debug_print.dart';
 import 'src/rules/avoid_dto_in_interactor_api.dart';
 import 'src/rules/avoid_on_prefixed_event.dart';
 import 'src/rules/avoid_parent_relative_import.dart';
+import 'src/rules/avoid_raw_color.dart';
 import 'src/rules/avoid_router_bypass.dart';
 import 'src/rules/avoid_silent_catch.dart';
 import 'src/rules/avoid_unchecked_route_extra.dart';
@@ -20,9 +21,11 @@ final plugin = CodestyleLintsPlugin();
 
 /// Project code style rules for projects built on `flutter_commons`.
 ///
-/// Every rule is a warning, so it is enabled once the include file is listed
-/// in `analysis_options.yaml`. A project switches a rule off with the
-/// `codestyle_lints: disable:` key of its own `analysis_options.yaml`.
+/// A warning rule is enabled once the include file is listed in
+/// `analysis_options.yaml`, and a project switches it off with the
+/// `codestyle_lints: disable:` key of its own `analysis_options.yaml`. An
+/// advice (info) rule reports only when the project lists it under
+/// `codestyle_lints: enable:`.
 class CodestyleLintsPlugin extends Plugin {
   @override
   String get name => 'codestyle_lints';
@@ -34,6 +37,7 @@ class CodestyleLintsPlugin extends Plugin {
     registry.registerWarningRule(AvoidDtoInInteractorApi());
     registry.registerWarningRule(AvoidOnPrefixedEvent());
     registry.registerWarningRule(AvoidParentRelativeImport());
+    registry.registerWarningRule(AvoidRawColor());
     registry.registerWarningRule(AvoidRouterBypass());
     registry.registerWarningRule(AvoidSilentCatch());
     registry.registerWarningRule(AvoidUncheckedRouteExtra());

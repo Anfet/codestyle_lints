@@ -41,6 +41,26 @@ codestyle_lints:
     });
   });
 
+  group('enabledRules', () {
+    test('reads the enable list of the codestyle_lints section next to the disable list', () {
+      const source = '''
+codestyle_lints:
+  disable: [avoid_debug_print]
+  enable:
+    - avoid_raw_color
+''';
+      expect(enabledRules(source), {'avoid_raw_color'});
+      expect(disabledRules(source), {'avoid_debug_print'});
+    });
+
+    test('a missing file, a missing key, broken yaml and a value that is not a list enable nothing', () {
+      expect(enabledRules(null), isEmpty);
+      expect(enabledRules('codestyle_lints:\n  disable: [avoid_raw_color]\n'), isEmpty);
+      expect(enabledRules('codestyle_lints: [unclosed'), isEmpty);
+      expect(enabledRules('codestyle_lints:\n  enable: avoid_raw_color\n'), isEmpty);
+    });
+  });
+
   group('importBoundaries', () {
     test('reads every key of an entry, strings and lists alike', () {
       const source = '''

@@ -19,7 +19,8 @@ import 'package:test/test.dart';
 /// `BlocState` and `OnInit` of `flutter_commons` are the Bloc types that `avoid_on_prefixed_event` inspects.
 /// `debugPrint` is a top-level function-typed
 /// variable of `package:flutter` (`foundation.dart`, re-exported by `material.dart`), and `log_stub`
-/// has a `debugPrint` function of its own.
+/// has a `debugPrint` function of its own. `Colors` with its `MaterialColor` and `CupertinoColors` are the palettes that
+/// `avoid_raw_color` tells apart; they build on `dart:ui`, so a test that uses them sets `addFlutterPackageDep`.
 abstract class CodestyleRuleTest extends AnalysisRuleTest {
   @override
   void setUp() {
@@ -106,6 +107,7 @@ DebugPrintCallback debugPrint = debugPrintThrottled;
     flutter.addFile('lib/material.dart', r'''
 import 'widgets.dart';
 
+export 'colors.dart';
 export 'foundation.dart';
 
 Future<T?> showDialog<T>({required BuildContext context, required Widget Function(BuildContext context) builder}) => Future.value();
@@ -117,6 +119,33 @@ Future<T?> showGeneralDialog<T>({
   required BuildContext context,
   required Widget Function(BuildContext context, Object animation, Object secondaryAnimation) pageBuilder,
 }) => Future.value();
+''');
+    flutter.addFile('lib/colors.dart', r'''
+import 'dart:ui';
+
+export 'dart:ui' show Color;
+
+class MaterialColor extends Color {
+  const MaterialColor(super.value);
+
+  Color get shade100 => this;
+}
+
+abstract final class Colors {
+  static const Color transparent = Color(0x00000000);
+  static const Color black = Color(0xFF000000);
+  static const MaterialColor grey = MaterialColor(0xFF9E9E9E);
+  static const MaterialColor red = MaterialColor(0xFFF44336);
+}
+''');
+    flutter.addFile('lib/cupertino.dart', r'''
+import 'dart:ui';
+
+export 'dart:ui' show Color;
+
+abstract final class CupertinoColors {
+  static const Color systemGrey = Color(0xFF8E8E93);
+}
 ''');
     newPackage('go_router').addFile('lib/go_router.dart', r'''
 import 'package:flutter/widgets.dart';

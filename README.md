@@ -20,9 +20,23 @@ The target record uses the tag `v0.1.0`. Until that tag is published, use `ref: 
 The project's `pubspec.yaml` needs no change: the plugin is fetched by the analyzer from the record, and the project
 does not depend on it. Restart the Dart analysis server after adding the record or changing `ref`.
 
-All rules are warnings and are active as soon as the record is present, except `import_boundaries`, which needs a project
-setting and reports nothing until the project writes its map. Diagnostics are shown in the IDE and by
+Warning rules are active as soon as the record is present, except `import_boundaries`, which needs a project
+setting and reports nothing until the project writes its map. Advice (info) rules report nothing until the project
+switches them on: see "Enabling an advice rule". Diagnostics are shown in the IDE and by
 `dart analyze`; as of Flutter 3.44, `flutter analyze` does not report plugin diagnostics.
+
+### Enabling an advice rule
+
+An advice rule is an info diagnostic. It does not fail `dart analyze` and runs only when the project lists it in its root
+`analysis_options.yaml`:
+
+```yaml
+codestyle_lints:
+  enable:
+    - avoid_raw_color
+```
+
+The key is read the same way as `disable` below. The advice rules are `avoid_raw_color`.
 
 ### Disabling a rule for a project
 
@@ -55,6 +69,7 @@ To disable a rule in one place only, use `// ignore: avoid_context_kit_alias` on
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
 | `avoid_on_prefixed_event` | A class whose name starts with `On` and an uppercase letter and that has `BlocEvent` of `flutter_commons` among its supertypes. The diagnostic sits on the class name. `OnInit` of `flutter_commons` is not reported. | — |
 | `avoid_parent_relative_import` | An `import` or `export` under `lib/` whose URI goes through `..`, also the URI of a conditional import or export. The diagnostic sits on the URI string and gives the `package:` form of the target as its correction when the target is under `lib/`. | Replaces the URI with the `package:` form |
+| `avoid_raw_color` | Advice, opt-in. A static member of `Colors` (`package:flutter`) other than `transparent`, and a `Color`, `Color.fromARGB` or `Color.fromRGBO` of `dart:ui` whose arguments are all number literals. The diagnostic sits on `Colors.<name>` or on the creation. | — |
 | `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`, or `Navigate through the project router.` without one. The rule works without the `avoid_router_bypass` section. | — |
 | `avoid_silent_catch` | A `catch` clause whose exception parameter is named only with underscores (`_`, `__`), with a block that has no statement and no comment inside its braces. The diagnostic sits on the `catch` keyword. An empty `catch (e) {}` is left to `empty_catches` of `flutter_lints`. | — |
 | `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
@@ -408,15 +423,55 @@ error and explaining it. The warning says `Don't swallow an error in an empty ca
 **Exceptions.** `codestyle_lints: disable: [avoid_silent_catch]` switches the rule off, and a single line is excluded with
 `// ignore: codestyle_lints/avoid_silent_catch`.
 
+### avoid_raw_color
+
+UI code takes its colors from the UI kit, so that a theme can change them. With `enable: [avoid_raw_color]` the rule
+advises on a color taken from Flutter's palette or written as a number:
+
+```dart
+Container(color: Colors.grey); // reported on Colors.grey
+Container(color: Colors.red.shade100); // reported on Colors.red
+Container(color: Colors.black.withValues(alpha: .5)); // reported on Colors.black
+Container(color: const Color(0xFF1E1E1E)); // reported
+Container(color: Color.fromARGB(255, 0, 0, 0)); // reported
+Container(color: context.kit.textPrimary); // the replacement
+```
+
+It does not report `Colors.transparent`, a color computed from a value (`Color(value)`, `Color(int.parse(hex))`),
+`CupertinoColors`, and generated code (`.g.dart`, `.freezed.dart`, or a `GENERATED CODE` header).
+
+The message is `Don't use a raw color in UI code.`, the correction is
+`Try a color of the UI kit (context.kit); in a theme file, ignore the rule for the file.`
+
+**Exceptions.** There is no list of folders. A theme file or a file of the UI kit, where raw colors belong, ignores the
+rule for the whole file:
+
+```dart
+// ignore_for_file: codestyle_lints/avoid_raw_color
+import 'package:flutter/material.dart';
+
+const kitSurface = Color(0xFF1E1E1E);
+```
+
+A color that is the same in both themes keeps one line, with the reason next to it:
+
+```dart
+// The brand logo keeps its color in both themes.
+// ignore: codestyle_lints/avoid_raw_color
+const brandColor = Color(0xFFFF6600);
+```
+
+The name of the plugin is part of both comments: without `codestyle_lints/` they do not drop the diagnostic.
+
 ## Adding a rule
 
 1. Add `lib/src/rules/<rule_name>.dart` with an `AnalysisRule` subclass and a `LintCode` of the same name.
-   Use `DiagnosticSeverity.WARNING`.
+   Use `DiagnosticSeverity.WARNING`, or `DiagnosticSeverity.INFO` for an opt-in advice rule.
 2. Register it in `lib/main.dart` with `registry.registerWarningRule(...)`.
 3. Add positive and negative tests to `test/`, based on `test/rule_test_base.dart`. Add a stub to that base only when
    the rule inspects a new declaration.
-4. Read a project switch from `isRuleDisabled(context, name)` in `lib/src/settings.dart`, and check the rule is
-   listed under `codestyle_lints: disable:`.
+4. Read the project switch from `lib/src/settings.dart`: a warning rule checks `isRuleDisabled(context, name)`
+   (`codestyle_lints: disable:`), an advice rule checks `isRuleEnabled(context, name)` (`codestyle_lints: enable:`).
 5. Add a line to the `consumer` job of `.github/workflows/ci.yml` that checks the new diagnostic.
 
 ## Development
