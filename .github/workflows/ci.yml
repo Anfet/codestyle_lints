@@ -39,6 +39,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        # The consumer clones this checkout as a git dependency; a shallow pull request merge commit has no readable parents.
+        with:
+          fetch-depth: 0
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
