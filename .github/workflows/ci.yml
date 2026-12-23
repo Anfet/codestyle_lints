@@ -1034,3 +1034,110 @@ jobs:
 
           cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
           rm lib/sample_unawaited.dart
+
+      - name: Check that the plugin reports leaks, dropped fields and the code style advice
+        shell: bash
+        run: |
+          set -euo pipefail
+          consumer="$RUNNER_TEMP/codestyle_lints_consumer"
+          log="$RUNNER_TEMP/consumer_analysis.log"
+          cd "$consumer"
+
+          fail() {
+            echo "$1" >&2
+            exit 1
+          }
+
+          analyze() {
+            dart analyze >"$log" 2>&1 || true
+            cat "$log"
+            if ! grep -Eq '(No issues found!|[0-9]+ issues? found\.)' "$log"; then
+              fail 'dart analyze did not finish the consumer analysis.'
+            fi
+            if grep -Eq '(^| )error - ' "$log"; then
+              fail 'The consumer analysis reported an error unrelated to the plugin check.'
+            fi
+          }
+
+          reported() {
+            grep -Eq "$1 - lib[/\\\\]sample_style\.dart:[0-9]+:[0-9]+ - .* - $2\$" "$log"
+          }
+
+          # The event rules need BlocEvent of flutter_commons: the stub added by an earlier step provides it.
+          cat > lib/sample_style.dart <<'EOF'
+          import 'dart:async';
+          import 'dart:async' as async;
+
+          import 'package:flutter/widgets.dart';
+          import 'package:flutter_commons/flutter_commons.dart';
+
+          enum SampleState { on }
+
+          abstract class SampleStyleEvents implements BlocEvent {}
+
+          class SampleReload extends SampleStyleEvents {
+            SampleReload(this.day);
+
+            final int day;
+          }
+
+          class SampleOrder {
+            const SampleOrder({required this.id, this.note});
+
+            final int id;
+            final String? note;
+
+            SampleOrder copyWith({int? id}) => SampleOrder(id: id ?? this.id);
+          }
+
+          class SampleScreen extends StatefulWidget {
+            const SampleScreen({super.key});
+
+            @override
+            State<SampleScreen> createState() => _SampleScreenState();
+          }
+
+          class _SampleScreenState extends State<SampleScreen> {
+            final controller = TextEditingController();
+            Timer? first;
+            async.Timer? second;
+            void Function()? action;
+
+            int read() {
+              try {
+                return int.parse('1');
+              } catch (_) {
+                return 0;
+              }
+            }
+
+            @override
+            Widget build(BuildContext context) => GestureDetector(
+              onTap: action,
+              child: const Column(children: [Row(children: [SizedBox()]), SizedBox(height: 8), SizedBox()]),
+            );
+          }
+          EOF
+
+          advice='avoid_quiet_catch avoid_single_child_flex duplicate_prefixed_import enum_suffix event_public_constructor event_without_to_string gesture_without_feedback prefer_callback_alias prefer_flex_spacing'
+
+          # The warnings work without settings, the advice is silent without the enable key.
+          analyze
+          for rule in copy_with_missing_field undisposed_controller; do
+            reported warning "$rule" || fail "The codestyle_lints plugin did not report $rule."
+          done
+          for rule in $advice; do
+            if reported info "$rule"; then
+              fail "The plugin reported $rule without the enable key."
+            fi
+          done
+
+          cp analysis_options.yaml "$RUNNER_TEMP/analysis_options.backup.yaml"
+          sed -i "s/^codestyle_lints:\$/codestyle_lints:\n  enable: [${advice// /, }]/" analysis_options.yaml
+          analyze
+          for rule in $advice; do
+            reported info "$rule" || fail "The codestyle_lints plugin did not report $rule with the enable key."
+          done
+
+          cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
+          rm lib/sample_style.dart

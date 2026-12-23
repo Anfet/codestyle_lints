@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- New warnings, on by default: `undisposed_controller` (a `State` creates a controller, focus node or notifier and never
+  disposes it) and `copy_with_missing_field` (a `copyWith` does not pass a field to the copy).
+- New advice, opt-in: `avoid_quiet_catch`, `avoid_single_child_flex`, `duplicate_prefixed_import`, `enum_suffix`,
+  `event_public_constructor`, `event_without_to_string`, `gesture_without_feedback`, `prefer_callback_alias` and
+  `prefer_flex_spacing`. `prefer_callback_alias` and `prefer_flex_spacing` have quick fixes.
+
 ## 0.1.1
 
 - No rule of the plugin reports a file under `test/`, `integration_test/` or `test_driver/` any more. `codestyle_lints: ignore_tests: false` checks them again.

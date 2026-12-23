@@ -36,9 +36,11 @@ codestyle_lints:
     - avoid_raw_color
 ```
 
-The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string`, `avoid_raw_color`, `avoid_unhandled_unawaited`,
-`member_order`, `prefer_edge_insets_symmetric_or_only` and the UI handle rules `missing_widget_key`, `widget_key_format`, `index_widget_key`
-and `icon_button_without_tooltip` (see "UI handles").
+The key is read the same way as `disable` below. The advice rules are `avoid_asset_path_string`, `avoid_quiet_catch`,
+`avoid_raw_color`, `avoid_single_child_flex`, `avoid_unhandled_unawaited`, `duplicate_prefixed_import`, `enum_suffix`,
+`event_public_constructor`, `event_without_to_string`, `gesture_without_feedback`, `member_order`, `prefer_callback_alias`,
+`prefer_edge_insets_symmetric_or_only`, `prefer_flex_spacing` and the UI handle rules `missing_widget_key`, `widget_key_format`,
+`index_widget_key` and `icon_button_without_tooltip` (see "UI handles").
 
 ### Disabling a rule for a project
 
@@ -82,19 +84,30 @@ codestyle_lints:
 | `avoid_dto_in_interactor_api` | A type annotation of a public member of a public class or mixin whose name ends with `Interactor`, when the annotation names a type whose name ends with `Dto`. The diagnostic sits on the annotation and names the DTO and the interactor. | — |
 | `avoid_on_prefixed_event` | A class whose name starts with `On` and an uppercase letter and that has `BlocEvent` of `flutter_commons` among its supertypes. The diagnostic sits on the class name. `OnInit` of `flutter_commons` is not reported. | — |
 | `avoid_parent_relative_import` | An `import` or `export` under `lib/` whose URI goes through `..`, also the URI of a conditional import or export. The diagnostic sits on the URI string and gives the `package:` form of the target as its correction when the target is under `lib/`. | Replaces the URI with the `package:` form |
+| `avoid_quiet_catch` | Advice, opt-in. A `catch` with statements that neither reads the error, throws, logs, nor has a comment. The diagnostic sits on the `catch` keyword. A clause of a specific type (`on FormatException catch (_)`) is not reported. | — |
 | `avoid_raw_color` | Advice, opt-in. A static member of `Colors` (`package:flutter` or `package:material_ui`) other than `transparent`, and a `Color`, `Color.fromARGB` or `Color.fromRGBO` of `dart:ui` whose arguments are all number literals. The diagnostic sits on `Colors.<name>` or on the creation. | — |
 | `avoid_router_bypass` | A navigation call that goes around the project router: a navigation method of `NavigatorState` or `Navigator`, of `GoRouter`, or of the go_router extension on `BuildContext` (`context.go`, `context.pop`). The diagnostic sits on the method name and shows the project's `hint`, or `Navigate through the project router.` without one. The rule works without the `avoid_router_bypass` section. | — |
 | `avoid_silent_catch` | A `catch` clause whose exception parameter is named only with underscores (`_`, `__`), with a block that has no statement and no comment inside its braces. The diagnostic sits on the `catch` keyword. An empty `catch (e) {}` is left to `empty_catches` of `flutter_lints`. | — |
+| `avoid_single_child_flex` | Advice, opt-in. A `Row` or `Column` whose `children` list holds one widget. `Expanded`, `Flexible`, `Spacer` and collection elements (`if`, `for`, spread) are not reported. | — |
 | `avoid_unchecked_route_extra` | A read of `extra` of go_router's `GoRouterState` inside the `builder` or `pageBuilder` of a `GoRoute` that throws when the object is missing: `state.extra!`, `state.extra as T` with a non-nullable `T`, and `require(state.extra)` of `flutter_commons`, also followed by `as T`. The diagnostic sits on the name `extra`. The rule works without settings; a `redirect` of the same route that tests `extra` with `is` accepts the reads. | — |
 | `avoid_unhandled_unawaited` | Advice, opt-in. A call of `unawaited` of `dart:async` whose argument does not handle the error: a future that is not a call of `catchError`, `onError` or `then` with `onError:`. The diagnostic sits on the name `unawaited`. | — |
 | `const_from_environment` | A call of `String.fromEnvironment`, `int.fromEnvironment`, `bool.fromEnvironment` or `bool.hasEnvironment` (`dart:core`) that is not `const` and not in a constant context. The diagnostic sits on the constructor name. The quick fix adds `const` before the call when its arguments are constants. | Adds `const` |
+| `copy_with_missing_field` | A `copyWith` that does not pass an optional constructor parameter which holds a field, so the copy takes the default. Derived fields, fields assigned after the creation and the `key` of a widget are not reported. The diagnostic sits on the name `copyWith`. | — |
+| `duplicate_prefixed_import` | Advice, opt-in. An `import ... as x` of a library that the file also imports without a prefix. The diagnostic sits on the prefix. | — |
+| `enum_suffix` | Advice, opt-in. An enum whose name does not end with `Enum`. | — |
+| `event_public_constructor` | Advice, opt-in. A concrete event that extends or implements another `BlocEvent` class of the project and has a public constructor, also the implicit one. | — |
+| `event_without_to_string` | Advice, opt-in. A concrete `BlocEvent` with a field, when no class or mixin below `Object` declares `toString`. | — |
+| `gesture_without_feedback` | Advice, opt-in. `onTap` of a `GestureDetector` whose handler neither calls `Feedback.forTap` nor is wrapped with `Feedback.wrapForTap`; see "gesture_without_feedback". | — |
 | `icon_button_without_tooltip` | Advice, opt-in. A creation of `IconButton` (`package:flutter` or `package:material_ui`, any constructor) without `tooltip:`. The diagnostic sits on the class name. | — |
 | `index_widget_key` | Advice, opt-in. A `Key`, `ValueKey` or `ObjectKey` whose value uses the `index` of an item builder of `ListView`, `GridView`, `PageView` or `SliverChildBuilderDelegate`. The diagnostic sits on the key creation. | — |
 | `member_order` | Advice, opt-in. The first member of a widget, a `State` or a Bloc that stands below a member of a later rank in the code style order. The diagnostic sits on the member name, once per class. | — |
 | `missing_widget_key` | Advice, opt-in. A creation without `key:` of an interactive control of `package:flutter` or `package:material_ui`, or of a project class listed under `ui_handles: widgets:`. The diagnostic sits on the class name and names it. | — |
+| `prefer_callback_alias` | Advice, opt-in. `void Function()` and `Future<void> Function()`, also nullable, in a library that imports Flutter; a `typedef` is not reported. | Writes `VoidCallback` or `AsyncCallback` and imports it when needed |
 | `prefer_edge_insets_symmetric_or_only` | Advice, opt-in. A creation of `EdgeInsets.fromLTRB` of `package:flutter` with four positional sides. The diagnostic sits on the name `fromLTRB`, and the correction is the shorthand that the sides allow: `zero`, `all`, `symmetric` or `only`. | Replaces the creation with that shorthand; `const` is kept, except before `zero`. |
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
+| `prefer_flex_spacing` | Advice, opt-in. A `Row` or `Column` with one and the same gap (`SizedBox`, `HSpacer`, `VSpacer`) between all neighbours. Not reported with `spacing:` or a `space*` main axis alignment. The diagnostic sits on the class name. | Removes the gaps and adds `spacing:` |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
+| `undisposed_controller` | A field of a `State` for which the `State` creates a `ChangeNotifier` (controllers, `FocusNode`, `ValueNotifier`) or an `AnimationController`, and never disposes it. The diagnostic sits on the field name. | — |
 | `widget_key_format` | Advice, opt-in. The string literal of a `Key` or `ValueKey` that is not `snake_case` of two or more words, or whose text before the first interpolation is not `snake_case` ending with `_`. The diagnostic sits on the literal. | — |
 
 `avoid_unhandled_unawaited` has no quick fix: `ignore()` drops the error without a trace, and an error that reaches the crash
@@ -673,6 +686,26 @@ repeat in subtrees that are not siblings is not found by static analysis.
 
 None of the four rules reports generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header). One
 place is excluded with `// ignore: codestyle_lints/<rule>`.
+
+### gesture_without_feedback
+
+Unlike `InkWell`, a `GestureDetector` gives no sound or vibration on a tap. The rule follows the handler of `onTap`: a
+closure, or a method or function of the same file, also one that the handler calls.
+
+```dart
+GestureDetector(onTap: onOpen, child: card); // reported: the callback comes from elsewhere
+GestureDetector(onTap: Feedback.wrapForTap(onOpen, context), child: card);
+GestureDetector(
+  onTap: () {
+    Feedback.forTap(context);
+    open();
+  },
+  child: card,
+);
+```
+
+A `null` handler, an empty one and one that only removes the focus (`unfocus()`, `requestFocus(FocusNode())`) are not
+reported.
 
 ## Adding a rule
 

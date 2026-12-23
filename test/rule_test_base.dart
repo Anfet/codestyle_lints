@@ -4,6 +4,7 @@ import 'package:analyzer_plugin/protocol/protocol_common.dart';
 import 'package:analyzer_plugin/utilities/change_builder/change_builder_core.dart';
 import 'package:analyzer_testing/analysis_rule/analysis_rule.dart';
 import 'package:analyzer_testing/src/analysis_rule/pub_package_resolution.dart' show ExpectedDiagnostic; // ignore: implementation_imports
+import 'package:analyzer_testing/utilities/utilities.dart' show analysisOptionsContent;
 import 'package:test/test.dart';
 
 /// Rule test with minimal `flutter`, `pdf` and app UI kit stubs.
@@ -25,16 +26,64 @@ import 'package:test/test.dart';
 /// `avoid_raw_color` tells apart; they build on `dart:ui`, so a test that uses them sets `addFlutterPackageDep`.
 /// `Key`, `ValueKey` and `ObjectKey` (`foundation.dart`) and the controls, tap targets and item builders of `handles.dart`
 /// (re-exported by `material.dart`) are what the UI handle advice inspects.
+final _mark = RegExp(r'\[!(.*?)!\]', dotAll: true);
+
 abstract class CodestyleRuleTest extends AnalysisRuleTest {
   @override
   void setUp() {
     final flutter = newPackage('flutter');
     flutter.addFile('lib/widgets.dart', r'''
+import 'foundation.dart';
+
+export 'foundation.dart' show ChangeNotifier, ValueNotifier;
+
 class BuildContext {}
 
-class Widget {}
+class Widget {
+  const Widget({this.key});
+
+  final Key? key;
+}
+
+class SizedBox extends Widget {
+  const SizedBox({double? width, double? height, Widget? child});
+}
+
+class Flexible extends Widget {
+  const Flexible({required Widget child});
+}
+
+class Expanded extends Flexible {
+  const Expanded({required super.child});
+}
+
+class Spacer extends Widget {
+  const Spacer();
+}
+
+class Feedback {
+  static Future<void> forTap(BuildContext context) => Future.value();
+
+  static void Function()? wrapForTap(void Function()? callback, BuildContext context) => callback;
+}
+
+class TextEditingController extends ChangeNotifier {
+  TextEditingController({String? text});
+}
+
+class FocusNode extends ChangeNotifier {
+  void unfocus() {}
+
+  void requestFocus([FocusNode? node]) {}
+}
+
+class AnimationController {
+  void dispose() {}
+}
 
 abstract class StatelessWidget extends Widget {
+  const StatelessWidget({super.key});
+
   Widget build(BuildContext context);
 }
 
@@ -88,8 +137,12 @@ enum MainAxisSize { min, max }
 
 enum CrossAxisAlignment { start, end, center, stretch, baseline }
 
-class Row {
+enum MainAxisAlignment { start, center, spaceBetween }
+
+class Row extends Widget {
   const Row({
+    MainAxisAlignment mainAxisAlignment = MainAxisAlignment.start,
+    double spacing = 0,
     MainAxisSize mainAxisSize = MainAxisSize.max,
     CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.center,
     List<Object> children = const [],
@@ -97,8 +150,10 @@ class Row {
 
 }
 
-class Column {
+class Column extends Widget {
   const Column({
+    MainAxisAlignment mainAxisAlignment = MainAxisAlignment.start,
+    double spacing = 0,
     MainAxisSize mainAxisSize = MainAxisSize.max,
     CrossAxisAlignment crossAxisAlignment = CrossAxisAlignment.center,
     List<Object> children = const [],
@@ -111,6 +166,22 @@ typedef DebugPrintCallback = void Function(String? message, {int? wrapWidth});
 void debugPrintThrottled(String? message, {int? wrapWidth}) {}
 
 DebugPrintCallback debugPrint = debugPrintThrottled;
+
+typedef AsyncCallback = Future<void> Function();
+
+class ChangeNotifier {
+  void addListener(void Function() listener) {}
+
+  void removeListener(void Function() listener) {}
+
+  void dispose() {}
+}
+
+class ValueNotifier<T> extends ChangeNotifier {
+  ValueNotifier(this.value);
+
+  T value;
+}
 
 class Key {
   const factory Key(String value) = ValueKey<String>;
@@ -371,6 +442,14 @@ abstract class BlocState {}
 class OnInit implements BlocEvent {}
 
 const codestyleRouter = Object();
+
+class VSpacer {
+  const VSpacer(double height);
+}
+
+class HSpacer {
+  const HSpacer(double width);
+}
 ''');
     newPackage('bloc').addFile('lib/bloc.dart', r'''
 typedef Emitter<S> = void Function(S state);
@@ -389,6 +468,11 @@ abstract class Bloc<E, S> extends BlocBase<S> {
 
 abstract class Cubit<S> extends BlocBase<S> {
   Cubit(super.state);
+}
+''');
+    newPackage('listen').addFile('lib/listen.dart', r'''
+mixin class ChangeNotifier {
+  void dispose() {}
 }
 ''');
     newPackage('log_stub').addFile('lib/log.dart', r'''
@@ -421,6 +505,26 @@ class Controller {
 }
 ''');
     super.setUp();
+  }
+
+  /// Switches the advice [rule] on in the options of the test package.
+  void enableRule() {
+    newFile(analysisOptionsPath, '${analysisOptionsContent(rules: [rule.name])}codestyle_lints:\n  enable: [${rule.name}]\n');
+  }
+
+  /// Asserts that [marked] reports one diagnostic at each `[!fragment!]`, and nothing else.
+  Future<void> assertMarked(String marked) async {
+    final code = StringBuffer();
+    final expected = <ExpectedDiagnostic>[];
+    var end = 0;
+    for (final match in _mark.allMatches(marked)) {
+      code.write(marked.substring(end, match.start));
+      expected.add(lint(code.length, match[1]!.length));
+      code.write(match[1]);
+      end = match.end;
+    }
+    code.write(marked.substring(end));
+    await assertDiagnostics('$code', expected);
   }
 
   /// Asserts that [code] reports exactly [diagnostic], applies [producer] at
