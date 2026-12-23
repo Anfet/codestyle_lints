@@ -97,6 +97,51 @@ ImportBoundary? _boundary(Object? entry) {
   return ImportBoundary(name: name, from: from, deny: deny, except: except, allow: allow, hint: hint as String?);
 }
 
+/// One entry of `codestyle_lints: restricted_api:`: files matching [from] (and not [except]) must not use the APIs
+/// named by [names], narrowed to [libraries] when the list is not empty.
+class RestrictedApi {
+  const RestrictedApi({required this.names, this.libraries = const [], this.from = const ['lib/**'], this.except = const [], this.hint});
+
+  final List<String> names;
+
+  /// Package names or whole library URIs.
+  final List<String> libraries;
+  final List<String> from;
+  final List<String> except;
+  final String? hint;
+}
+
+/// Entries of `codestyle_lints: restricted_api:` in the options text [source], in list order.
+///
+/// A missing key, broken YAML or a value that is not a list yields no entries. An entry without `name`, or with a value of
+/// the wrong type (`hint` is a string; the other keys are a string or a list of strings), is skipped.
+List<RestrictedApi> restrictedApis(String? source) {
+  final section = _section(source);
+  final entries = section is YamlMap ? section['restricted_api'] : null;
+  if (entries is! YamlList) {
+    return [];
+  }
+  return [
+    for (final entry in entries)
+      if (_restrictedApi(entry) case final api?) api,
+  ];
+}
+
+RestrictedApi? _restrictedApi(Object? entry) {
+  if (entry is! YamlMap) {
+    return null;
+  }
+  final names = _patterns(entry['name']);
+  final libraries = entry.containsKey('library') ? _patterns(entry['library']) : const <String>[];
+  final from = entry.containsKey('from') ? _patterns(entry['from']) : const ['lib/**'];
+  final except = entry.containsKey('except') ? _patterns(entry['except']) : const <String>[];
+  final hint = entry['hint'];
+  if (names == null || libraries == null || from == null || except == null || (entry.containsKey('hint') && hint is! String)) {
+    return null;
+  }
+  return RestrictedApi(names: names, libraries: libraries, from: from, except: except, hint: hint as String?);
+}
+
 /// The `codestyle_lints: avoid_router_bypass:` section: where navigation outside the project router stays allowed.
 class RouterBypassSettings {
   const RouterBypassSettings({this.allow = const [], this.allowInDialogBuilder = false, this.hint});
@@ -203,6 +248,9 @@ bool isRuleEnabled(RuleContext context, String rule) => !isIgnoredTest(context) 
 
 /// The `import_boundaries` map of the `analysis_options.yaml` of the package root.
 List<ImportBoundary> projectImportBoundaries(RuleContext context) => importBoundaries(_optionsSource(context));
+
+/// The `restricted_api` list of the `analysis_options.yaml` of the package root.
+List<RestrictedApi> projectRestrictedApis(RuleContext context) => restrictedApis(_optionsSource(context));
 
 /// The `avoid_router_bypass` settings of the `analysis_options.yaml` of the package root; the defaults without the section.
 RouterBypassSettings projectRouterBypassSettings(RuleContext context) => routerBypassSettings(_optionsSource(context));

@@ -34,6 +34,7 @@ import 'src/rules/missing_widget_key.dart';
 import 'src/rules/prefer_callback_alias.dart';
 import 'src/rules/prefer_edge_insets_symmetric_or_only.dart';
 import 'src/rules/prefer_flex_spacing.dart';
+import 'src/rules/restricted_api.dart';
 import 'src/rules/specify_row_column_axes.dart';
 import 'src/rules/undisposed_controller.dart';
 import 'src/rules/widget_key_format.dart';
@@ -82,6 +83,7 @@ class CodestyleLintsPlugin extends Plugin {
     registry.registerWarningRule(PreferCallbackAlias());
     registry.registerWarningRule(PreferEdgeInsetsSymmetricOrOnly());
     registry.registerWarningRule(PreferFlexSpacing());
+    registry.registerWarningRule(RestrictedApiRule());
     registry.registerWarningRule(SpecifyRowColumnAxes());
     registry.registerWarningRule(UndisposedController());
     registry.registerWarningRule(WidgetKeyFormat());

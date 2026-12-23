@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
+- `restricted_api`: the APIs listed under `codestyle_lints: restricted_api:` are reported (info) in the files the entry
+  names. Without the list the rule is silent.
 - New warnings, on by default: `undisposed_controller` (a `State` creates a controller, focus node or notifier and never
   disposes it) and `copy_with_missing_field` (a `copyWith` does not pass a field to the copy).
 - New advice, opt-in: `avoid_quiet_catch`, `avoid_single_child_flex`, `duplicate_prefixed_import`, `enum_suffix`,

@@ -1140,4 +1140,16 @@ jobs:
           done
 
           cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
+
+          # restricted_api is silent without its list, and reports the listed class with its hint.
+          analyze
+          if grep -Fq ' - restricted_api' "$log"; then
+            fail 'The plugin reported restricted_api without its list.'
+          fi
+          sed -i 's/^codestyle_lints:$/codestyle_lints:\n  restricted_api:\n    - name: GestureDetector\n      library: flutter\n      hint: Try the kit button./' analysis_options.yaml
+          analyze
+          reported info restricted_api || fail 'The codestyle_lints plugin did not report restricted_api with its list.'
+          grep -Fq 'Try the kit button.' "$log" || fail 'The plugin did not give the hint of the restricted_api entry.'
+
+          cp "$RUNNER_TEMP/analysis_options.backup.yaml" analysis_options.yaml
           rm lib/sample_style.dart

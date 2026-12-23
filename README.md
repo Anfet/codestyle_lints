@@ -12,7 +12,7 @@ plugins:
   codestyle_lints:
     git:
       url: https://github.com/Anfet/codestyle_lints.git
-      ref: v0.1.1
+      ref: v0.2.0
 ```
 
 `ref` names a release tag; `ref: dev` follows the development branch.
@@ -106,6 +106,7 @@ codestyle_lints:
 | `prefer_edge_insets_symmetric_or_only` | Advice, opt-in. A creation of `EdgeInsets.fromLTRB` of `package:flutter` with four positional sides. The diagnostic sits on the name `fromLTRB`, and the correction is the shorthand that the sides allow: `zero`, `all`, `symmetric` or `only`. | Replaces the creation with that shorthand; `const` is kept, except before `zero`. |
 | `import_boundaries` | An `import` whose target the project's `codestyle_lints: import_boundaries:` map forbids for the importing file. The diagnostic sits on the URI string and names the boundary and the map's hint. Without a map the rule reports nothing. | — |
 | `prefer_flex_spacing` | Advice, opt-in. A `Row` or `Column` with one and the same gap (`SizedBox`, `HSpacer`, `VSpacer`) between all neighbours. Not reported with `spacing:` or a `space*` main axis alignment. The diagnostic sits on the class name. | Removes the gaps and adds `spacing:` |
+| `restricted_api` | Advice, on once the project writes its list. A use of an API that `codestyle_lints: restricted_api:` forbids for the file; see "restricted_api". | — |
 | `specify_row_column_axes` | A creation of Flutter's `Row` or `Column` (`package:flutter`) that does not pass `mainAxisSize` or `crossAxisAlignment` by name. The diagnostic sits on the class name and names the missing arguments. | — |
 | `undisposed_controller` | A field of a `State` for which the `State` creates a `ChangeNotifier` (controllers, `FocusNode`, `ValueNotifier`) or an `AnimationController`, and never disposes it. The diagnostic sits on the field name. | — |
 | `widget_key_format` | Advice, opt-in. The string literal of a `Key` or `ValueKey` that is not `snake_case` of two or more words, or whose text before the first interpolation is not `snake_case` ending with `_`. The diagnostic sits on the literal. | — |
@@ -686,6 +687,31 @@ repeat in subtrees that are not siblings is not found by static analysis.
 
 None of the four rules reports generated code (`.g.dart`, `.freezed.dart`, `.gen.dart`, or a `GENERATED CODE` header). One
 place is excluded with `// ignore: codestyle_lints/<rule>`.
+
+### restricted_api
+
+The package forbids nothing by itself: the project lists what its files must not use and what to use instead. Without the
+list the rule reports nothing. The diagnostic is info, so it does not fail `dart analyze` while old code still uses the API.
+
+```yaml
+codestyle_lints:
+  restricted_api:
+    - name: [Checkbox, Switch]     # required; a string or a list
+      library: flutter             # optional; a package name, or a URI such as dart:ui
+      from: lib/ui/**              # optional, default lib/**
+      except: lib/ui/kit/**        # optional
+      hint: Try AppCheckbox or AppSwitch.   # optional
+```
+
+A name is compared with what the reference resolves to:
+
+- `Checkbox`, `uikit`: a class or a top-level declaration;
+- `Colors.red`, `SizedBox.shrink`: a member or a named constructor of its owner;
+- `extension<UiKit>`: a generic call with that type argument, of any owner.
+
+The first matching entry wins. The file that declares the API, import combinators, documentation comments and generated
+code are not reported. An entry without `name`, or with a value of the wrong type, is skipped without a message, so check a
+new entry with a use that it should report. `codestyle_lints: disable: [restricted_api]` switches the rule off.
 
 ### gesture_without_feedback
 
