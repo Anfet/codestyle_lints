@@ -958,6 +958,12 @@ jobs:
 
             @override
             Widget build(BuildContext context) => ListView(controller: _controller);
+
+            @override
+            void dispose() {
+              _controller.dispose();
+              super.dispose();
+            }
           }
           EOF
 
